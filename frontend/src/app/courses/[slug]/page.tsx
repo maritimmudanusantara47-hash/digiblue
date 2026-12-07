@@ -15,6 +15,7 @@ import { CertificatePreviewSection, triggerCertificatePreview } from '@/componen
 const LEVEL_STYLE: Record<string, { badge: string; border: string; bg: string }> = {
   FND:  { badge: 'bg-amber-100 text-amber-800 border-amber-300', border: 'border-amber-500', bg: 'bg-amber-500' },
   SPEC: { badge: 'bg-navy/10 text-navy border-navy/30',            border: 'border-navy',      bg: 'bg-navy' },
+  EXE:  { badge: 'bg-indigo-100 text-indigo-800 border-indigo-300', border: 'border-indigo-600', bg: 'bg-indigo-600' },
   NAT:  { badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', border: 'border-emerald-600', bg: 'bg-emerald-600' },
   SGL:  { badge: 'bg-purple-100 text-purple-800 border-purple-300', border: 'border-purple-600', bg: 'bg-purple-600' },
 };

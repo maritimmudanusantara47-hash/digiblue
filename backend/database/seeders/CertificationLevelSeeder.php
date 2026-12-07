@@ -34,6 +34,18 @@ class CertificationLevelSeeder extends Seeder
             ]
         );
 
+        $executive = CertificationLevel::firstOrCreate(
+            ['code' => 'EXE'],
+            [
+                'name' => 'Executive and Leaders',
+                'description' => 'Program sertifikasi eksekutif internasional CBEc. (Exec.) khusus untuk Senior Executives dan Leaders.',
+                'is_field_trip_required' => false,
+                'is_critical_thinking_required' => false,
+                'order_index' => 3,
+                'is_active' => true,
+            ]
+        );
+
         $national = CertificationLevel::firstOrCreate(
             ['code' => 'NAT'],
             [
@@ -41,7 +53,7 @@ class CertificationLevelSeeder extends Seeder
                 'description' => 'Program pelatihan tingkat nasional.',
                 'is_field_trip_required' => false,
                 'is_critical_thinking_required' => false,
-                'order_index' => 3,
+                'order_index' => 4,
                 'is_active' => true,
             ]
         );
@@ -53,7 +65,7 @@ class CertificationLevelSeeder extends Seeder
                 'description' => 'Kursus modul tunggal tematik.',
                 'is_field_trip_required' => false,
                 'is_critical_thinking_required' => false,
-                'order_index' => 4,
+                'order_index' => 5,
                 'is_active' => true,
             ]
         );

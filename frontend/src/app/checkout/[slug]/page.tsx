@@ -13,6 +13,7 @@ import { showSuccess, showError, showWarning } from '@/lib/swal';
 const LEVEL_STYLE: Record<string, { badge: string; card: string; tag: string }> = {
   FND:  { badge: 'bg-amber-100 text-amber-800 border border-amber-300', card: 'from-amber-500 to-amber-600', tag: 'FOUNDATION LEVEL' },
   SPEC: { badge: 'bg-navy/10 text-navy border border-navy/30',            card: 'from-navy to-navy-light',   tag: 'SPECIALIZATION LEVEL' },
+  EXE:  { badge: 'bg-indigo-100 text-indigo-800 border border-indigo-300', card: 'from-indigo-600 to-navy',   tag: 'EXECUTIVE & LEADERS' },
   NAT:  { badge: 'bg-emerald-100 text-emerald-800 border border-emerald-300', card: 'from-emerald-500 to-emerald-600', tag: 'NATIONAL TRAINING' },
   SGL:  { badge: 'bg-purple-100 text-purple-800 border border-purple-300', card: 'from-purple-500 to-purple-700', tag: 'SINGLE MODUL' },
 };

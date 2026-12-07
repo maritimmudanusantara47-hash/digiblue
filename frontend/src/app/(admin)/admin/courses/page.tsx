@@ -26,6 +26,7 @@ interface Course {
 const LEVEL_STYLE: Record<string, string> = {
   FND:  'bg-emerald-100 text-emerald-700 border-emerald-300',
   SPEC: 'bg-navy/10 text-navy border-navy/30',
+  EXE:  'bg-indigo-100 text-indigo-800 border-indigo-300',
   NAT:  'bg-amber-100 text-amber-800 border-amber-300',
   SGL:  'bg-purple-100 text-purple-800 border-purple-300',
 };
@@ -174,7 +175,7 @@ export default function AdminCoursesPage() {
     setEditTarget(course);
     const code = course.certification_level?.code ?? '';
     let category = '';
-    if (['FND', 'SPEC', 'INT_CERT'].includes(code)) {
+    if (['FND', 'SPEC', 'EXE', 'INT_CERT'].includes(code)) {
       category = 'INTERNATIONAL';
     } else if (['NAT', 'NAT_TRN'].includes(code)) {
       category = 'NATIONAL';
@@ -298,14 +299,15 @@ export default function AdminCoursesPage() {
   };
 
   // ── Slices per group for current page ─────────────────────────────────────
-  const isInternational = (c: Course) => ['FND', 'SPEC', 'INT_CERT'].includes(c.certification_level?.code || '');
+  const isInternational = (c: Course) => ['FND', 'SPEC', 'EXE', 'INT_CERT'].includes(c.certification_level?.code || '');
   const isNational = (c: Course) => ['NAT', 'NAT_TRN'].includes(c.certification_level?.code || '');
   const isSingleModule = (c: Course) => ['SGL', 'MOD', 'SINGLE'].includes(c.certification_level?.code || '');
 
   const intCourses = courses.filter(isInternational);
   const foundationCourses = intCourses.filter(c => c.certification_level?.code === 'FND');
   const specializationCourses = intCourses.filter(c => c.certification_level?.code === 'SPEC');
-  const otherIntCourses = intCourses.filter(c => !['FND', 'SPEC'].includes(c.certification_level?.code || ''));
+  const executiveCourses = intCourses.filter(c => c.certification_level?.code === 'EXE');
+  const otherIntCourses = intCourses.filter(c => !['FND', 'SPEC', 'EXE'].includes(c.certification_level?.code || ''));
 
   const nationalCourses = courses.filter(isNational);
   const singleModuleCourses = courses.filter(isSingleModule);
@@ -350,9 +352,9 @@ export default function AdminCoursesPage() {
             </button>
 
             <button
-              onClick={() => handleFilterChange(['INT_CERT', 'FND', 'SPEC'].includes(filterLevel) ? '' : 'INT_CERT')}
+              onClick={() => handleFilterChange(['INT_CERT', 'FND', 'SPEC', 'EXE'].includes(filterLevel) ? '' : 'INT_CERT')}
               className={`btn btn-sm ${
-                ['INT_CERT', 'FND', 'SPEC'].includes(filterLevel) ? 'btn-primary' : 'btn-secondary'
+                ['INT_CERT', 'FND', 'SPEC', 'EXE'].includes(filterLevel) ? 'btn-primary' : 'btn-secondary'
               }`}
             >
               {t('filter_int')}
@@ -374,11 +376,11 @@ export default function AdminCoursesPage() {
           </div>
         </div>
 
-        {/* Sub-filter untuk International Certification Track (Foundation & Specialization) */}
-        {['INT_CERT', 'FND', 'SPEC'].includes(filterLevel) && (
+        {/* Sub-filter untuk International Certification Track (Foundation, Specialization & Executive) */}
+        {['INT_CERT', 'FND', 'SPEC', 'EXE'].includes(filterLevel) && (
           <div className="flex items-center gap-2 pt-3 border-t border-slate-100 animate-fadeup flex-wrap">
             <span className="text-xs font-semibold text-slate-500">{t('lbl_track_int')}</span>
-            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl flex-wrap">
               <button
                 onClick={() => handleFilterChange('INT_CERT')}
                 className={`px-3 py-1 text-xs rounded-lg font-medium transition-all ${
@@ -402,6 +404,14 @@ export default function AdminCoursesPage() {
                 }`}
               >
                 {t('filter_spec')}
+              </button>
+              <button
+                onClick={() => handleFilterChange('EXE')}
+                className={`px-3 py-1 text-xs rounded-lg font-medium transition-all ${
+                  filterLevel === 'EXE' ? 'bg-white shadow text-indigo-700 font-bold' : 'text-slate-600 hover:text-navy'
+                }`}
+              >
+                {t('filter_exe')}
               </button>
             </div>
           </div>
@@ -469,6 +479,21 @@ export default function AdminCoursesPage() {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                         {specializationCourses.map(c => <CourseCard key={c.id} course={c} onEdit={openEdit} onDelete={handleDelete} onToggle={toggleActive} t={t} />)}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Executive and Leaders */}
+                  {executiveCourses.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border bg-indigo-100 text-indigo-800 border-indigo-300">
+                          {t('lbl_exe_level')}
+                        </span>
+                        <span className="text-slate-400 text-xs">{executiveCourses.length} {t('lbl_program')}</span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                        {executiveCourses.map(c => <CourseCard key={c.id} course={c} onEdit={openEdit} onDelete={handleDelete} onToggle={toggleActive} t={t} />)}
                       </div>
                     </div>
                   )}
@@ -646,11 +671,11 @@ export default function AdminCoursesPage() {
                     </label>
                     <span className="text-[11px] text-slate-400">{t('lbl_choose_one')}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Option Foundation */}
                     {(() => {
                       const fnd = levels.find(l => l.code === 'FND');
-                      const isSelected = form.certification_level_id === String(fnd?.id);
+                      const isSelected = Boolean(fnd && form.certification_level_id === String(fnd.id));
                       return (
                         <button
                           type="button"
@@ -663,7 +688,7 @@ export default function AdminCoursesPage() {
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span className="font-extrabold text-sm">Foundation</span>
-                            <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                            <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
                               isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'
                             }`}>
                               {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -677,7 +702,7 @@ export default function AdminCoursesPage() {
                     {/* Option Specialization */}
                     {(() => {
                       const spec = levels.find(l => l.code === 'SPEC');
-                      const isSelected = form.certification_level_id === String(spec?.id);
+                      const isSelected = Boolean(spec && form.certification_level_id === String(spec.id));
                       return (
                         <button
                           type="button"
@@ -690,13 +715,46 @@ export default function AdminCoursesPage() {
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span className="font-extrabold text-sm">Specialization</span>
-                            <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                            <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
                               isSelected ? 'border-sky-600 bg-sky-600' : 'border-slate-300'
                             }`}>
                               {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-500 leading-tight">{t('desc_spec')}</p>
+                        </button>
+                      );
+                    })()}
+
+                    {/* Option Executive and Leaders */}
+                    {(() => {
+                      const exe = levels.find(l => l.code === 'EXE');
+                      const isSelected = Boolean(exe && form.certification_level_id === String(exe.id));
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (exe) {
+                              setForm(f => ({ ...f, certification_level_id: String(exe.id) }));
+                            } else {
+                              showWarning('Level Belum Dimuat', t('msg_level_not_found'));
+                            }
+                          }}
+                          className={`sm:col-span-2 p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-400/20 text-indigo-950 shadow-sm'
+                              : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-extrabold text-sm">Executive and Leaders</span>
+                            <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                              isSelected ? 'border-indigo-600 bg-indigo-600' : 'border-slate-300'
+                            }`}>
+                              {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 leading-tight">{t('desc_exe')}</p>
                         </button>
                       );
                     })()}

@@ -28,7 +28,7 @@ class CourseController extends Controller
         if ($request->filled('level')) {
             $levels = explode(',', $request->level);
             if (in_array('INT_CERT', $levels)) {
-                $levels = array_unique(array_merge($levels, ['FND', 'SPEC', 'INT_CERT']));
+                $levels = array_unique(array_merge($levels, ['FND', 'SPEC', 'EXE', 'INT_CERT']));
             }
             $query->whereHas('certificationLevel', fn($q) => $q->whereIn('code', $levels));
         }

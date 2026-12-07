@@ -29,6 +29,10 @@ const LEVEL_STYLE: Record<string, { badge: string; card: string }> = {
     badge: "bg-navy/10 text-navy border border-navy/30",
     card: "from-navy to-navy-light",
   },
+  EXE: {
+    badge: "bg-indigo-100 text-indigo-800 border border-indigo-300",
+    card: "from-indigo-600 to-navy",
+  },
   NAT: {
     badge: "bg-amber-100 text-amber-800 border border-amber-300",
     card: "from-amber-500 to-amber-600",
@@ -326,7 +330,7 @@ function StudentCatalogContent() {
 
   const tabFiltered = searchFiltered.filter((c) => {
     const code = c.certification_level?.code;
-    if (activeTab === "INT_CERT") return code === "FND" || code === "SPEC";
+    if (activeTab === "INT_CERT") return code === "FND" || code === "SPEC" || code === "EXE";
     if (activeTab === "NAT") return code === "NAT";
     if (activeTab === "SGL") return code === "SGL";
     return true;
@@ -334,7 +338,7 @@ function StudentCatalogContent() {
 
   const countAll = courses.length;
   const countIntCert = courses.filter((c) =>
-    ["FND", "SPEC"].includes(c.certification_level?.code ?? ""),
+    ["FND", "SPEC", "EXE"].includes(c.certification_level?.code ?? ""),
   ).length;
   const countNat = courses.filter(
     (c) => c.certification_level?.code === "NAT",
@@ -359,6 +363,9 @@ function StudentCatalogContent() {
   );
   const specialization = paginatedCourses.filter(
     (c) => c.certification_level?.code === "SPEC",
+  );
+  const executive = paginatedCourses.filter(
+    (c) => c.certification_level?.code === "EXE",
   );
   const national = paginatedCourses.filter(
     (c) => c.certification_level?.code === "NAT",
@@ -400,6 +407,11 @@ function StudentCatalogContent() {
   const specLabel = useMemo(
     () =>
       certLevels.find((l) => l.code === "SPEC")?.name ?? "Specialization Level",
+    [certLevels],
+  );
+  const exeLabel = useMemo(
+    () =>
+      certLevels.find((l) => l.code === "EXE")?.name ?? "Executive and Leaders",
     [certLevels],
   );
 
@@ -551,10 +563,9 @@ function StudentCatalogContent() {
                     {intCertLabel} — {specLabel}
                   </span>
                   <span className="text-slate-400 text-sm">
-                    {countIntCert -
-                      courses.filter(
-                        (c) => c.certification_level?.code === "FND",
-                      ).length}{" "}
+                    {courses.filter(
+                      (c) => c.certification_level?.code === "SPEC",
+                    ).length}{" "}
                     {t("info_track_avail")}
                   </span>
                 </div>
@@ -570,7 +581,7 @@ function StudentCatalogContent() {
                     </p>
                   </div>
                 )}
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                   {specialization.map((course) => (
                     <CourseCard
                       key={course.id}
@@ -581,6 +592,37 @@ function StudentCatalogContent() {
                         paying === (enrollmentMap.get(course.id)?.id ?? 0)
                       }
                       foundationCompleted={foundationCompleted}
+                      onEnroll={handleEnroll}
+                      onPay={handlePay}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* International Certification — Executive and Leaders */}
+            {executive.length > 0 && (
+              <section>
+                <div className="flex items-center gap-3 mb-5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border bg-indigo-50 text-indigo-800 border-indigo-200">
+                    <Icon name="certificate-badge-1" size={13} />
+                    {intCertLabel} — {exeLabel}
+                  </span>
+                  <span className="text-slate-400 text-sm">
+                    {courses.filter((c) => c.certification_level?.code === "EXE").length}{" "}
+                    {t("info_course_avail")}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {executive.map((course) => (
+                    <CourseCard
+                      key={course.id}
+                      course={course}
+                      enrollment={enrollmentMap.get(course.id) ?? null}
+                      isEnrolling={enrolling === course.id}
+                      isPaying={
+                        paying === (enrollmentMap.get(course.id)?.id ?? 0)
+                      }
                       onEnroll={handleEnroll}
                       onPay={handlePay}
                     />

@@ -226,9 +226,15 @@
             || strtolower($levelCode) === 'fnd'
             || strtolower($levelCode) === 'foundation';
 
+        $isExecutive = strtolower($levelCode) === 'exe'
+            || str_contains(strtolower($levelName), 'executive');
+
         if ($isFoundation) {
             $ribbonText   = 'Certified Blue Economist (CBEc)';
             $levelDisplay = 'Foundation Level';
+        } elseif ($isExecutive) {
+            $ribbonText   = 'Certified Blue Economist (Executive) - CBEc. (Exec.)';
+            $levelDisplay = 'Executive Level';
         } else {
             $specMap = [
                 'blue business development'   => ['title' => 'Blue Business Development',   'acronym' => 'CBEc. (BizDev.)'],

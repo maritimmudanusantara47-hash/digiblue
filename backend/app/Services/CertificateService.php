@@ -76,7 +76,7 @@ class CertificateService
         if (str_contains($slug, 'port') || str_contains($title, 'port')) {
             return 'BPT';
         }
-        if (str_contains($slug, 'executive') || str_contains($title, 'executive') || str_contains($slug, 'exe') || str_contains($title, 'exe')) {
+        if ($levelCode === 'exe' || str_contains($slug, 'executive') || str_contains($title, 'executive') || str_contains($slug, 'exe') || str_contains($title, 'exe')) {
             return 'EXE';
         }
 

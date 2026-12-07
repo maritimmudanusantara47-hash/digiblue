@@ -25,6 +25,7 @@ interface CertLevel {
 const LEVEL_STYLE: Record<string, { badge: string; card: string }> = {
   FND: { badge: 'bg-emerald-100 text-emerald-700 border border-emerald-300', card: 'from-emerald-500 to-emerald-600' },
   SPEC: { badge: 'bg-navy/10 text-navy border border-navy/30', card: 'from-navy to-navy-light' },
+  EXE: { badge: 'bg-indigo-100 text-indigo-800 border border-indigo-300', card: 'from-indigo-600 to-navy' },
   NAT: { badge: 'bg-amber-100 text-amber-800 border border-amber-300', card: 'from-amber-500 to-amber-600' },
   SGL: { badge: 'bg-purple-100 text-purple-800 border border-purple-300', card: 'from-purple-500 to-purple-700' },
 };
@@ -113,7 +114,7 @@ function CoursesContent() {
   const intSubTracks = useMemo(
     () =>
       certLevels
-        .filter((l) => l.code === 'FND' || l.code === 'SPEC')
+        .filter((l) => l.code === 'FND' || l.code === 'SPEC' || l.code === 'EXE')
         .sort((a, b) => a.order_index - b.order_index),
     [certLevels]
   );
@@ -139,7 +140,7 @@ function CoursesContent() {
       const code = c.certification_level?.code ?? '';
       if (activeTab === 'INT_CERT') {
         if (subTrackCode !== 'ALL') return code === subTrackCode;
-        return code === 'FND' || code === 'SPEC';
+        return code === 'FND' || code === 'SPEC' || code === 'EXE';
       }
       if (activeTab === 'NAT') return code === 'NAT';
       if (activeTab === 'SGL') return code === 'SGL';
