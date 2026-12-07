@@ -437,7 +437,7 @@ export default function StudentCoursePage() {
           onTouchMove={handleDrawerTouchMove}
           onTouchEnd={handleDrawerTouchEnd}
           className={`
-            fixed inset-y-0 left-0 z-40 w-80 max-w-[85vw] bg-white border-r border-slate-200 overflow-y-auto h-full shadow-2xl transition-transform duration-300 ease-in-out
+            fixed inset-y-0 left-0 z-40 w-80 max-w-[85vw] bg-white border-r border-slate-200 overflow-y-auto overscroll-contain h-full shadow-2xl transition-transform duration-300 ease-in-out
             lg:static lg:z-20 lg:w-80 lg:max-w-none lg:shadow-none lg:transition-none lg:flex-shrink-0
             ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:hidden'}
           `}
@@ -491,11 +491,11 @@ export default function StudentCoursePage() {
           </div>
 
           {/* Content Nav */}
-          <nav className="py-2">
+          <nav className="pt-2 pb-24 lg:pb-20">
             {data.sections.map(section => (
               <div key={section.id} className="mb-2">
                 <div className="px-4 pt-3 pb-1">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{section.title}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{section.title}</p>
                 </div>
                 {section.contents.map(content => {
                   const sub = submissions.get(content.id);
@@ -510,20 +510,54 @@ export default function StudentCoursePage() {
 
                   return (
                     <button key={content.id}
+                      type="button"
                       onClick={() => {
                         setActive(content);
                         if (typeof window !== 'undefined' && window.innerWidth < 1024) {
                           setIsSidebarOpen(false);
                         }
                       }}
-                      className={`w-full text-left px-4 py-3 flex items-start gap-3 text-sm border-b border-slate-100 transition-all
-                        ${isSelected ? 'bg-navy text-white' : isLocked ? 'opacity-50 cursor-default hover:bg-slate-50' : 'hover:bg-slate-50 text-navy-dark'}`}>
-                      <span className="flex-shrink-0 mt-0.5"><Icon name={isLocked ? "locked-1" : meta.icon} size={18} /></span>
-                      <span className={`flex-1 text-xs leading-snug ${isSelected ? 'font-semibold text-white' : 'text-navy-dark'}`}>
-                        {content.title}
-                        {isLocked && <span className="block text-[10px] text-slate-400 mt-0.5">Kamu mengikuti Field Study</span>}
+                      className={`w-full text-left px-4 py-3.5 flex items-start gap-3 text-sm border-b border-slate-200/70 transition-colors cursor-pointer
+                        ${isSelected
+                          ? 'bg-navy text-white'
+                          : isLocked
+                            ? 'bg-slate-50 hover:bg-slate-100/90 text-slate-700'
+                            : 'bg-white hover:bg-slate-50 text-navy-dark'}`}>
+                      <span className={`flex-shrink-0 mt-0.5 ${
+                        isSelected
+                          ? 'text-white'
+                          : isLocked
+                            ? 'text-slate-500'
+                            : 'text-navy-dark'
+                      }`}>
+                        <Icon name={isLocked ? "locked-1" : meta.icon} size={18} />
                       </span>
-                      <span className="flex-shrink-0 mt-0.5">
+                      <span className={`flex-1 min-w-0 text-xs leading-snug ${
+                        isSelected
+                          ? 'font-semibold text-white'
+                          : isLocked
+                            ? 'font-medium text-slate-700'
+                            : 'font-medium text-navy-dark'
+                      }`}>
+                        <span className="block break-words">{content.title}</span>
+                        {isLocked && (
+                          <span className={`inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                            isSelected
+                              ? 'bg-white/15 text-emerald-200 border-white/20'
+                              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          }`}>
+                            <Icon name="check-circle-1" size={11} className={isSelected ? 'text-emerald-300' : 'text-emerald-600'} />
+                            <span>Dibebaskan • Ikut Field Study</span>
+                          </span>
+                        )}
+                      </span>
+                      <span className={`flex-shrink-0 mt-0.5 ${
+                        isSelected
+                          ? 'text-white'
+                          : isLocked
+                            ? 'text-slate-500'
+                            : 'text-navy-dark'
+                      }`}>
                         {isDone ? <Icon name="check-circle-1" size={16} /> : isPending ? <Icon name="hourglass" size={16} /> : null}
                       </span>
                     </button>
@@ -694,16 +728,19 @@ function ContentViewer({
 
       {/* Locked State for Critical Thinking */}
       {isLocked && (
-        <div className="bg-slate-100 border-2 border-slate-300 rounded-2xl p-10 text-center flex flex-col items-center gap-4">
-          <div className="text-7xl"><Icon name="locked-1" size={18} /></div>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 text-center flex flex-col items-center gap-4 shadow-xs">
+          <div className="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600">
+            <Icon name="locked-1" size={28} />
+          </div>
           <div>
-            <h3 className="text-xl font-extrabold text-slate-600">Modul Terkunci</h3>
-            <p className="text-slate-500 text-sm mt-2 max-w-md">
-              Kamu telah terdaftar sebagai peserta <strong>Field Study</strong>. Modul Critical Thinking ini tidak perlu dikerjakan — kamu mendapat substitusi nilai dari aktivitas lapangan.
+            <h3 className="text-lg sm:text-xl font-extrabold text-navy-dark">Modul Dibebaskan (Terkunci)</h3>
+            <p className="text-slate-600 text-sm mt-2 max-w-md leading-relaxed">
+              Kamu telah terdaftar sebagai peserta <strong>Field Study</strong>. Modul Critical Thinking ini tidak perlu dikerjakan karena kamu mendapat substitusi nilai dari aktivitas lapangan.
             </p>
           </div>
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-3 text-emerald-700 text-sm font-medium flex items-center gap-2">
-            <Icon name="check-circle-1" size={16} className="mr-1.5" />Status Field Study kamu sudah terkonfirmasi oleh admin
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 text-emerald-800 text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+            <Icon name="check-circle-1" size={16} className="text-emerald-600 flex-shrink-0" />
+            <span>Status kehadiran Field Study kamu sudah terkonfirmasi</span>
           </div>
         </div>
       )}

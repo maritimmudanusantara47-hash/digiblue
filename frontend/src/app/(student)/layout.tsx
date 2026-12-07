@@ -54,7 +54,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 
   if (isCourseLearning) {
     return (
-      <div className="h-screen bg-slate-100 flex flex-col w-full overflow-hidden">
+      <div className="h-screen supports-[height:100dvh]:h-dvh bg-slate-100 flex flex-col w-full overflow-hidden">
         {children}
       </div>
     );
