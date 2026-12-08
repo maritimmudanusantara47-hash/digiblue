@@ -193,7 +193,7 @@ class AdminCertificateController extends Controller
             $cert = $this->sampleCertificate($request);
         } else {
             try {
-                $cert = Certificate::with(['user', 'enrollment.course.certificationLevel'])->find($id);
+                $cert = Certificate::with(['user', 'enrollment.course.certificationLevel', 'enrollment.batch'])->find($id);
             } catch (\Throwable $e) {
                 $cert = null;
             }
@@ -205,6 +205,22 @@ class AdminCertificateController extends Controller
 
         if ($request->filled('name') && $cert && $cert->user) {
             $cert->user->name = $request->query('name');
+        }
+
+        if ($request->query('type') === 'executive_completion') {
+            $pdf = $this->certService->renderExecutiveCompletionPdf($cert, [
+                'participation_date' => $request->query('participation_date'),
+                'date_issue_text' => $request->query('date_issue'),
+                'reg_no' => $request->query('reg_no'),
+                'date' => $request->query('date'),
+            ]);
+            $filename = $this->certService->generateCertificateFileName($cert, 'executive_completion');
+
+            if ($request->query('stream') === '1') {
+                return $pdf->stream($filename);
+            }
+
+            return $pdf->download($filename);
         }
 
         if ($request->query('type') === 'field_study') {
@@ -402,7 +418,12 @@ class AdminCertificateController extends Controller
             'blue-tourism' => ['title' => 'Blue Tourism', 'acronym' => 'CBEc. (Tour.)', 'code' => 'BTR'],
         ];
 
-        if ($type === 'critical_thinking' || $type === 'field_study') {
+        if ($type === 'executive_completion') {
+            $trackTitle = 'International Blue Economist Certification Training Course for Senior Executives and Leaders';
+            $levelCode = 'EXE';
+            $levelName = 'Executive and Leaders';
+            $serialNumber = $request->query('reg_no', $request->query('serial', 'CBETCEXEC001062026'));
+        } elseif ($type === 'critical_thinking' || $type === 'field_study') {
             $trackTitle = $isFnd
                 ? 'International Blue Economist Certification Training Course'
                 : 'International Blue Economist Certification Training Course - ' . ucwords(str_replace(['blue-', '-'], ['Blue ', ' '], $track)) . ' Specialization';
@@ -509,6 +530,13 @@ class AdminCertificateController extends Controller
             'exec_meta_block' => ['top' => 130.0, 'left' => 98.5, 'width' => 100, 'font_size' => 9.5, 'label' => 'Executive: Grade, Date & Place'],
             'exec_qr_left' => ['top' => 147.2, 'left' => 67.5, 'size' => 20.0, 'label' => 'Executive: QR Kiri'],
             'exec_qr_right' => ['top' => 147.2, 'left' => 205.5, 'size' => 20.0, 'label' => 'Executive: QR Kanan'],
+
+            // Executive Completion template fields
+            'exec_comp_recipient_name' => ['top' => 73.5, 'left' => 0, 'font_size' => 34.0, 'label' => 'Exec Completion: Nama Peserta'],
+            'exec_comp_date_participation' => ['top' => 139.5, 'left' => 0, 'font_size' => 10.5, 'label' => 'Exec Completion: Tanggal Partisipasi'],
+            'exec_comp_date_issue' => ['top' => 150.8, 'left' => 0, 'font_size' => 10.5, 'label' => 'Exec Completion: Tempat & Tanggal Terbit'],
+            'exec_comp_back_name' => ['top' => 18.6, 'left' => 23.0, 'font_size' => 10.0, 'label' => 'Exec Completion Belakang: Nama'],
+            'exec_comp_back_reg_no' => ['top' => 24.4, 'left' => 47.8, 'font_size' => 10.0, 'label' => 'Exec Completion Belakang: No. Registrasi'],
         ];
     }
 
@@ -694,6 +722,16 @@ class AdminCertificateController extends Controller
             ? base64_encode(file_get_contents($execBackPath))
             : null;
 
+        $execCompFrontPath = resource_path('images/template_executive_completion_front.png');
+        $execCompFrontBase64 = file_exists($execCompFrontPath)
+            ? base64_encode(file_get_contents($execCompFrontPath))
+            : null;
+
+        $execCompBackPath = resource_path('images/template_executive_completion_back.png');
+        $execCompBackBase64 = file_exists($execCompBackPath)
+            ? base64_encode(file_get_contents($execCompBackPath))
+            : null;
+
         $specBacks = [];
         $specFiles = glob(resource_path('images/template_cbec_back_*.png'));
         if ($specFiles) {
@@ -729,6 +767,8 @@ class AdminCertificateController extends Controller
                 'field_study_back_base64' => $fsBackBase64,
                 'executive_front_base64' => $execFrontBase64,
                 'executive_back_base64' => $execBackBase64,
+                'executive_completion_front_base64' => $execCompFrontBase64,
+                'executive_completion_back_base64' => $execCompBackBase64,
                 'specialization_backs' => $specBacks,
                 'field_study_backs' => $fsBacks,
                 'width_mm' => 297,

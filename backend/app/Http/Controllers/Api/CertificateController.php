@@ -55,7 +55,7 @@ class CertificateController extends Controller
     /** Student: Download PDF sertifikat */
     public function download(Request $request, int $id)
     {
-        $cert = Certificate::with(['user', 'enrollment.course.certificationLevel'])
+        $cert = Certificate::with(['user', 'enrollment.course.certificationLevel', 'enrollment.batch'])
             ->where('user_id', auth()->id())
             ->findOrFail($id);
 
@@ -66,7 +66,7 @@ class CertificateController extends Controller
     public function downloadPublic(Request $request, string $serialUrlKey)
     {
         $lookupKey = trim($serialUrlKey);
-        $cert = Certificate::with(['user', 'enrollment.course.certificationLevel'])
+        $cert = Certificate::with(['user', 'enrollment.course.certificationLevel', 'enrollment.batch'])
             ->where(function ($q) use ($lookupKey) {
                 $q->where('serial_url_key', $lookupKey)
                     ->orWhere('serial_number', $lookupKey);
@@ -87,6 +87,23 @@ class CertificateController extends Controller
                     ? 'field_study'
                     : 'critical_thinking';
             }
+        }
+
+        if ($type === 'executive_completion') {
+            if (!$this->certService->isExecutiveCertificate($cert)) {
+                return response()->json([
+                    'message' => 'Sertifikat ini bukan kategori Executive and Leaders.',
+                ], 403);
+            }
+
+            $pdf = $this->certService->renderExecutiveCompletionPdf($cert);
+            $filename = $this->certService->generateCertificateFileName($cert, 'executive_completion');
+
+            if ($request->query('stream') === '1') {
+                return $pdf->stream($filename);
+            }
+
+            return $pdf->download($filename);
         }
 
         if ($type === 'field_study') {
