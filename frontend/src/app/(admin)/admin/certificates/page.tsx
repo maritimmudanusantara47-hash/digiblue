@@ -197,8 +197,8 @@ export default function AdminCertificatesPage() {
     }
   };
 
-  const handleDownload = async (cert: Certificate, type?: 'critical_thinking' | 'field_study') => {
-    if (type === 'critical_thinking' || type === 'field_study') {
+  const handleDownload = async (cert: Certificate, type?: 'critical_thinking' | 'field_study' | 'executive_completion') => {
+    if (type === 'critical_thinking' || type === 'field_study' || type === 'executive_completion') {
       setDownloadingCt(cert.id);
     } else {
       setDownloading(cert.id);
@@ -214,7 +214,7 @@ export default function AdminCertificatesPage() {
       const url  = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href  = url;
-      const targetCode = (type === 'critical_thinking' || type === 'field_study')
+      const targetCode = (type === 'critical_thinking' || type === 'field_study' || type === 'executive_completion')
         ? (cert.cbetc_reg_no || cert.serial_number)
         : cert.serial_number;
       const filename = generateCertificateDownloadFileName(
@@ -233,7 +233,7 @@ export default function AdminCertificatesPage() {
     } catch {
       showError('Gagal Mengunduh', t('msg_download_fail'));
     } finally {
-      if (type === 'critical_thinking' || type === 'field_study') {
+      if (type === 'critical_thinking' || type === 'field_study' || type === 'executive_completion') {
         setDownloadingCt(null);
       } else {
         setDownloading(null);
@@ -445,8 +445,19 @@ export default function AdminCertificatesPage() {
                           {downloading === cert.id ? <Icon name="hourglass" size={16} /> : <><Icon name="download-1" size={16} className="mr-1.5" />{t('btn_pdf')}</>}
                         </button>
 
-                        {/* Download Field Study / Critical Thinking */}
-                        {cert.enrollment?.attended_field_trip ? (
+                        {/* Download Executive Completion / Field Study / Critical Thinking */}
+                        {(cert.enrollment?.course?.certification_level?.code === 'EXE' ||
+                          cert.enrollment?.course?.title?.toLowerCase().includes('executive') ||
+                          cert.serial_number?.toUpperCase().includes('/EXEC/')) ? (
+                          <button
+                            onClick={() => handleDownload(cert, 'executive_completion')}
+                            disabled={downloadingCt === cert.id}
+                            className="btn btn-gold btn-sm text-xs px-2.5 py-1"
+                            title="Unduh Sertifikat Executive Completion"
+                          >
+                            {downloadingCt === cert.id ? <Icon name="hourglass" size={16} /> : <><Icon name="certificate-badge-1" size={16} className="mr-1.5" />Exec. Completion</>}
+                          </button>
+                        ) : cert.enrollment?.attended_field_trip ? (
                           <button
                             onClick={() => handleDownload(cert, 'field_study')}
                             disabled={downloadingCt === cert.id}

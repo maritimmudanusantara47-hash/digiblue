@@ -94,9 +94,12 @@ export function getCertificateTemplatesForCourse(
     ];
   }
 
-  // Case 2.5: Executive and Leaders (CBEc Exec.)
+  // Case 2.5: Executive and Leaders (CBEc Exec. + Executive Completion Training Course)
   if (isExecutive) {
-    return [getExecutiveTemplate(rawTitle, isEn)];
+    return [
+      getExecutiveTemplate(rawTitle, isEn),
+      getExecutiveCompletionTemplate(isEn),
+    ];
   }
 
   // Case 3: National Training Course
@@ -639,6 +642,69 @@ function getExecutiveTemplate(courseTitle: string, isEn: boolean): CertificateTe
   };
 }
 
+function getExecutiveCompletionTemplate(isEn: boolean): CertificateTemplate {
+  return {
+    id: 'exe_completion',
+    levelCode: 'EXE_COMPLETION',
+    badgeText: isEn ? 'Executive Training Completion' : 'Completion Training Executive',
+    badgeStyle: {
+      badge: 'bg-amber-100 text-amber-800 border-amber-300',
+      border: 'border-amber-600',
+      bg: 'bg-amber-600',
+      text: 'text-amber-800',
+    },
+    title: isEn
+      ? 'Certificate of Completion — Senior Executives & Leaders'
+      : 'Sertifikat Kelulusan Pelatihan — Senior Executives & Leaders',
+    subtitle: isEn
+      ? 'International Blue Economist Certification Training Course'
+      : 'International Blue Economist Certification Training Course for Senior Executives and Leaders',
+    categoryLabel: isEn ? 'Executive Completion Credential' : 'Sertifikat Pelatihan Eksekutif',
+    description: isEn
+      ? 'Official Certificate of Completion awarded to participants of the International Blue Economist Certification Training Course for Senior Executives and Leaders.'
+      : 'Sertifikat resmi tanda kelulusan pelatihan eksekutif International Blue Economist Certification Training Course for Senior Executives and Leaders.',
+    imageFront: '/images/certificates/template_executive_completion_front.png',
+    imageBack: '/images/certificates/template_executive_completion_back.png',
+    hasBack: true,
+    frontHighlights: isEn
+      ? [
+          'Executive participant full name in gold calligraphic styling',
+          'Verified training participation period (from Batch schedule)',
+          'Official MaritimX Academy seal & leadership signatures',
+        ]
+      : [
+          'Nama lengkap peserta eksekutif dengan tipografi emas',
+          'Periode tanggal partisipasi pelatihan otomatis sesuai jadwal batch',
+          'Stempel resmi & tanda tangan pimpinan MaritimX Academy',
+        ],
+    backHighlights: isEn
+      ? [
+          '6 Executive Curriculum Modules (30 Hours · 1.5 ECTS)',
+          'Participant Name & Registration Number (CBETCEXE...)',
+        ]
+      : [
+          '6 Modul Kurikulum Eksekutif (30 Jam · 1.5 ECTS)',
+          'Nama Peserta & Nomor Registrasi Resmi (CBETCEXE...)',
+        ],
+    credibilityPoints: [
+      {
+        icon: 'graduation-cap-1',
+        title: isEn ? 'Executive Training Record' : 'Rekam Pelatihan Eksekutif',
+        desc: isEn
+          ? 'Documents completion of executive training sessions & participation dates.'
+          : 'Mencatat penyelesaian pelatihan eksekutif beserta tanggal partisipasi resmi.',
+      },
+      {
+        icon: 'shield-2-check',
+        title: isEn ? 'MaritimX Academy Endorsed' : 'Otorisasi MaritimX Academy',
+        desc: isEn
+          ? 'Issued with official Founder & Director authorization.'
+          : 'Diterbitkan dengan otorisasi resmi Founder & Director MaritimX Academy.',
+      },
+    ],
+  };
+}
+
 function getNationalTemplate(courseTitle: string, isEn: boolean): CertificateTemplate {
   return {
     id: 'nat_cert',
@@ -747,14 +813,15 @@ function getDefaultSpecTemplate(courseTitle: string, isEn: boolean): Certificate
 
 /**
  * Standarisasi format penamaan file unduhan PDF sertifikat untuk Admin dan User:
- * - Competence:          Certificate-Competence-{CourseName}-{UserName}-{SerialNumber}.pdf
- * - Field Study:         Certificate-Completion-Field-Study-{CourseName}-{UserName}-{RegNo}.pdf
- * - Critical Thinking:   Certificate-Completion-Critical-Thinking-{CourseName}-{UserName}-{RegNo}.pdf
+ * - Competence:           Certificate-Competence-{CourseName}-{UserName}-{SerialNumber}.pdf
+ * - Field Study:          Certificate-Completion-Field-Study-{CourseName}-{UserName}-{RegNo}.pdf
+ * - Critical Thinking:    Certificate-Completion-Critical-Thinking-{CourseName}-{UserName}-{RegNo}.pdf
+ * - Executive Completion: Certificate-Completion-Executive-{UserName}-{RegNo}.pdf
  */
 export function generateCertificateDownloadFileName(
   course?: { title?: string; slug?: string } | null,
   userName?: string | null,
-  type?: 'critical_thinking' | 'field_study' | string | null,
+  type?: 'critical_thinking' | 'field_study' | 'executive_completion' | string | null,
   code?: string | null
 ): string {
   const courseSlug = course?.slug ?? '';
@@ -819,6 +886,9 @@ export function generateCertificateDownloadFileName(
     .replace(/^-+|-+$/g, '');
   const codeSuffix = cleanCode ? `-${cleanCode}` : '';
 
+  if (type === 'executive_completion') {
+    return `Certificate-Completion-Executive-${cleanUser}${codeSuffix}.pdf`;
+  }
   if (type === 'field_study') {
     return `Certificate-Completion-Field-Study-${cleanCourse}-${cleanUser}${codeSuffix}.pdf`;
   }

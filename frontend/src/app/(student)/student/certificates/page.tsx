@@ -24,8 +24,8 @@ export default function StudentCertificatesPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const handleDownload = async (cert: Certificate, type?: 'critical_thinking' | 'field_study') => {
-    if (type === 'critical_thinking' || type === 'field_study') {
+  const handleDownload = async (cert: Certificate, type?: 'critical_thinking' | 'field_study' | 'executive_completion') => {
+    if (type === 'critical_thinking' || type === 'field_study' || type === 'executive_completion') {
       setDownloadingCt(cert.id);
     } else {
       setDownloading(cert.id);
@@ -41,7 +41,7 @@ export default function StudentCertificatesPage() {
       const url  = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href  = url;
-      const targetCode = (type === 'critical_thinking' || type === 'field_study')
+      const targetCode = (type === 'critical_thinking' || type === 'field_study' || type === 'executive_completion')
         ? (cert.cbetc_reg_no || cert.serial_number)
         : cert.serial_number;
       const filename = generateCertificateDownloadFileName(
@@ -60,7 +60,7 @@ export default function StudentCertificatesPage() {
     } catch {
       showError('Gagal Mengunduh', t('msg_download_fail'));
     } finally {
-      if (type === 'critical_thinking' || type === 'field_study') {
+      if (type === 'critical_thinking' || type === 'field_study' || type === 'executive_completion') {
         setDownloadingCt(null);
       } else {
         setDownloading(null);
@@ -166,7 +166,21 @@ export default function StudentCertificatesPage() {
                   </button>
                 </div>
 
-                {cert.enrollment?.attended_field_trip ? (
+                {(cert.enrollment?.course?.certification_level?.code === 'EXE' ||
+                  cert.enrollment?.course?.title?.toLowerCase().includes('executive') ||
+                  cert.serial_number?.toUpperCase().includes('/EXEC/')) ? (
+                  <button
+                    id={`download-exec-comp-cert-${cert.id}`}
+                    onClick={() => handleDownload(cert, 'executive_completion')}
+                    disabled={downloadingCt === cert.id}
+                    className="btn btn-gold btn-multiline w-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 px-3 py-2.5 shadow-xs !whitespace-normal !h-auto min-w-0 max-w-full text-center"
+                  >
+                    <Icon name="certificate-badge-1" size={16} className="shrink-0" />
+                    <span className="break-words leading-tight">
+                      {downloadingCt === cert.id ? 'Mengunduh Sertifikat Completion...' : 'Sertifikat Training Course (Executive)'}
+                    </span>
+                  </button>
+                ) : cert.enrollment?.attended_field_trip ? (
                   <button
                     id={`download-fs-cert-${cert.id}`}
                     onClick={() => handleDownload(cert, 'field_study')}

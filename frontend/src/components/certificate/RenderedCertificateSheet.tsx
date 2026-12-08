@@ -95,7 +95,17 @@ export function resolveTemplateImages(data?: CertificateData): TemplateConfig {
     };
   }
 
-  // 3.5. Executive Level
+  // 3.5. Executive Completion
+  if (spec.includes('senior executives') || level.includes('executive completion')) {
+    return {
+      front: '/images/certificates/template_executive_completion_front.png',
+      back: '/images/certificates/template_executive_completion_back.png',
+      hasBack: true,
+      typeLabel: 'Executive Completion',
+    };
+  }
+
+  // 3.6. Executive Level
   if (level.includes('executive') || spec.includes('executive') || serial.includes('/exec/')) {
     return {
       front: '/images/certificates/template_executive_front.png',
@@ -186,6 +196,7 @@ export function RenderedCertificateSheet({
     templateConfig.typeLabel === 'Field Study Specialization' ||
     templateConfig.typeLabel === 'Critical Thinking Completion';
   const isExecutive = templateConfig.typeLabel === 'Executive Level';
+  const isExecutiveCompletion = templateConfig.typeLabel === 'Executive Completion';
 
   return (
     <div
@@ -203,7 +214,47 @@ export function RenderedCertificateSheet({
       {/* ── FRONT SIDE OVERLAYS ── */}
       {side === 'front' && (
         <div className="absolute inset-0 z-10 pointer-events-none">
-          {isExecutive ? (
+          {isExecutiveCompletion ? (
+            /* Executive Completion Front Layout */
+            <>
+              <div
+                className="absolute text-center truncate"
+                style={{
+                  top: '35.0%',
+                  left: '8.08%',
+                  right: '8.08%',
+                  fontSize: (data?.recipient_name?.length ?? 0) > 34 ? '3.1cqw' : '4.1cqw',
+                  lineHeight: '1.2',
+                  color: '#edd076',
+                  fontFamily: "'Pinyon Script', 'Georgia', 'Times New Roman', serif",
+                }}
+              >
+                {data?.recipient_name}
+              </div>
+
+              <div
+                className="absolute left-0 right-0 text-center font-bold text-white"
+                style={{
+                  top: '66.43%',
+                  fontSize: '1.25cqw',
+                  fontFamily: "Arial, Helvetica, sans-serif",
+                }}
+              >
+                on {data?.participation_date || '21 May - 06 June 2026'}
+              </div>
+
+              <div
+                className="absolute left-0 right-0 text-center font-normal text-white"
+                style={{
+                  top: '71.81%',
+                  fontSize: '1.25cqw',
+                  fontFamily: "Arial, Helvetica, sans-serif",
+                }}
+              >
+                {(data?.place_of_issue || 'Jakarta').replace(/,\s*Indonesia$/i, '')}, {formatDisplayDate(data?.date_of_issue)}
+              </div>
+            </>
+          ) : isExecutive ? (
             /* Executive Front Layout */
             <>
               {/* Serial Number (Top Right) */}
@@ -442,7 +493,33 @@ export function RenderedCertificateSheet({
       {/* ── BACK SIDE OVERLAYS ── */}
       {side === 'back' && (
         <div className="absolute inset-0 z-10 pointer-events-none">
-          {isFieldStudy ? (
+          {isExecutiveCompletion ? (
+            /* Executive Completion Back Meta */
+            <>
+              <div
+                className="absolute font-normal text-white whitespace-nowrap"
+                style={{
+                  top: '8.86%',
+                  left: '7.74%',
+                  fontSize: '1.15cqw',
+                  fontFamily: "Arial, Helvetica, sans-serif",
+                }}
+              >
+                {data?.recipient_name}
+              </div>
+              <div
+                className="absolute font-normal text-white whitespace-nowrap"
+                style={{
+                  top: '11.62%',
+                  left: '16.09%',
+                  fontSize: '1.15cqw',
+                  fontFamily: "Arial, Helvetica, sans-serif",
+                }}
+              >
+                {data?.serial_number}
+              </div>
+            </>
+          ) : isFieldStudy ? (
             /* Field Study Back Meta */
             <>
               <div

@@ -38,6 +38,7 @@ interface FieldConfig {
   size?: number;
   label: string;
   prefix?: string;
+  default_text?: string;
 }
 type LayoutState = Record<string, FieldConfig>;
 
@@ -134,6 +135,13 @@ fs_recipient_name: { top: 70.0, left: 0, font_size: 33.0, label: 'Nama Peserta (
   exec_meta_block: { top: 130.0, left: 98.5, width: 100, font_size: 9.5, label: 'Executive: Grade, Date & Place' },
   exec_qr_left: { top: 147.2, left: 67.5, size: 20.0, label: 'Executive: QR Kiri' },
   exec_qr_right: { top: 147.2, left: 205.5, size: 20.0, label: 'Executive: QR Kanan' },
+
+  // Executive Completion Layout
+  exec_comp_recipient_name: { top: 73.5, left: 0, font_size: 34.0, label: 'Exec Completion: Nama Peserta' },
+  exec_comp_date_participation: { top: 139.5, left: 0, font_size: 10.5, label: 'Exec Completion: Tanggal Partisipasi', default_text: '21 May - 06 June 2026' },
+  exec_comp_date_issue: { top: 150.8, left: 0, font_size: 10.5, label: 'Exec Completion: Tempat & Tanggal Terbit' },
+  exec_comp_back_name: { top: 18.6, left: 23.0, font_size: 10.0, label: 'Exec Completion Belakang: Nama' },
+  exec_comp_back_reg_no: { top: 24.4, left: 47.8, font_size: 10.0, label: 'Exec Completion Belakang: No. Registrasi' },
 };
 
 const CENTER_FIELDS = [
@@ -146,10 +154,13 @@ const CENTER_FIELDS = [
   'fs_date_participation',
   'fs_date_issue',
   'exec_recipient_name',
+  'exec_comp_recipient_name',
+  'exec_comp_date_participation',
+  'exec_comp_date_issue',
 ];
 
 interface PresetItem {
-  type: 'specialization' | 'foundation' | 'executive' | 'critical_thinking' | 'field_study';
+  type: 'specialization' | 'foundation' | 'executive' | 'executive_completion' | 'critical_thinking' | 'field_study';
   trackSlug?: string;
   name: string;
   serial: string;
@@ -424,6 +435,21 @@ const PRESETS: Record<string, PresetItem> = {
     dateIssue: 'Jakarta, 7 June 2026',
     regNo: 'CBETCEXEC001062026',
   },
+  executive_completion: {
+    type: 'executive_completion',
+    trackSlug: 'executive',
+    name: 'Nama Lengkap',
+    serial: 'CBEC/EXEC/ID/VI/20260001',
+    ribbon: 'Certified Blue Economist (Executive) - CBEc (Exec.)',
+    level: 'Executive Completion',
+    grade: 'Excellent',
+    date: 'June 07, 2026',
+    place: 'Jakarta',
+    courseTitle: 'INTERNATIONAL BLUE ECONOMIST CERTIFICATION TRAINING COURSE FOR SENIOR EXECUTIVES AND LEADERS',
+    dateParticipation: '21 May - 06 June 2026',
+    dateIssue: 'Jakarta, 07 June 2026',
+    regNo: 'CBETCEXE001062026',
+  },
   critical_thinking: {
     type: 'critical_thinking',
     name: 'Diana Supriati',
@@ -661,6 +687,17 @@ const FIELD_LIST_EXEC_FRONT = [
   { key: 'exec_qr_right', label: 'Executive: QR Kanan' },
 ];
 
+const FIELD_LIST_EXEC_COMP_FRONT = [
+  { key: 'exec_comp_recipient_name', label: 'Exec Completion: Nama Peserta' },
+  { key: 'exec_comp_date_participation', label: 'Exec Completion: Tanggal Partisipasi' },
+  { key: 'exec_comp_date_issue', label: 'Exec Completion: Tempat & Tanggal Terbit' },
+];
+
+const FIELD_LIST_EXEC_COMP_BACK = [
+  { key: 'exec_comp_back_name', label: 'Exec Completion Belakang: Nama' },
+  { key: 'exec_comp_back_reg_no', label: 'Exec Completion Belakang: No. Registrasi' },
+];
+
 const FRONT_FIELDS = [
   'recipient_name',
   'ribbon_text',
@@ -678,6 +715,9 @@ const FRONT_FIELDS = [
   'exec_meta_block',
   'exec_qr_left',
   'exec_qr_right',
+  'exec_comp_recipient_name',
+  'exec_comp_date_participation',
+  'exec_comp_date_issue',
 ];
 
 const BACK_FIELDS = [
@@ -685,6 +725,8 @@ const BACK_FIELDS = [
   'fs_back_title',
   'fs_back_name',
   'fs_back_reg_no',
+  'exec_comp_back_name',
+  'exec_comp_back_reg_no',
 ];
 
 export default function CertificateTemplateAdminPage() {
@@ -701,6 +743,8 @@ export default function CertificateTemplateAdminPage() {
   const [templateImgCtBack, setTemplateImgCtBack] = useState<string | null>(null);
   const [templateImgExecFront, setTemplateImgExecFront] = useState<string | null>(null);
   const [templateImgExecBack, setTemplateImgExecBack] = useState<string | null>(null);
+  const [templateImgExecCompFront, setTemplateImgExecCompFront] = useState<string | null>(null);
+  const [templateImgExecCompBack, setTemplateImgExecCompBack] = useState<string | null>(null);
   const [specBacks, setSpecBacks] = useState<Record<string, string>>({});
   const [fsBacks, setFsBacks] = useState<Record<string, string>>({});
   const [activeSide, setActiveSide] = useState<'front' | 'back'>('front');
@@ -837,7 +881,7 @@ export default function CertificateTemplateAdminPage() {
     }).catch(() => { });
 
     api.get('/admin/certificates/template/image').then(res => {
-      const { base64, mime_type, foundation_base64, back_base64, back_mime_type, field_study_front_base64, field_study_back_base64, critical_thinking_front_base64, critical_thinking_back_base64, executive_front_base64, executive_back_base64, specialization_backs, field_study_backs } = res.data.data;
+      const { base64, mime_type, foundation_base64, back_base64, back_mime_type, field_study_front_base64, field_study_back_base64, critical_thinking_front_base64, critical_thinking_back_base64, executive_front_base64, executive_back_base64, executive_completion_front_base64, executive_completion_back_base64, specialization_backs, field_study_backs } = res.data.data;
       if (base64) {
         const specUrl = `data:${mime_type || 'image/png'};base64,${base64}`;
         setTemplateImg(specUrl);
@@ -853,6 +897,8 @@ export default function CertificateTemplateAdminPage() {
       if (critical_thinking_back_base64) setTemplateImgCtBack(`data:image/png;base64,${critical_thinking_back_base64}`);
       if (executive_front_base64) setTemplateImgExecFront(`data:image/png;base64,${executive_front_base64}`);
       if (executive_back_base64) setTemplateImgExecBack(`data:image/png;base64,${executive_back_base64}`);
+      if (executive_completion_front_base64) setTemplateImgExecCompFront(`data:image/png;base64,${executive_completion_front_base64}`);
+      if (executive_completion_back_base64) setTemplateImgExecCompBack(`data:image/png;base64,${executive_completion_back_base64}`);
       if (specialization_backs) setSpecBacks(specialization_backs);
       if (field_study_backs) setFsBacks(field_study_backs);
     }).catch(() => { });
@@ -974,12 +1020,16 @@ export default function CertificateTemplateAdminPage() {
       const serialParam = sample.serial ? `&serial=${encodeURIComponent(sample.serial)}` : '';
       const trackParam = sample.trackSlug ? `&track=${sample.trackSlug}` : '&track=foundation';
       let endpoint = `/admin/certificates/0/download?sample=1${nameParam}${regNoParam}${serialParam}${trackParam}`;
-      if (sample.type === 'field_study') {
+      if (sample.type === 'executive_completion') {
+        const partParam = sample.dateParticipation ? `&participation_date=${encodeURIComponent(sample.dateParticipation)}` : '';
+        const issueParam = sample.dateIssue ? `&date_issue=${encodeURIComponent(sample.dateIssue)}` : '';
+        endpoint = `/admin/certificates/0/download?type=executive_completion${trackParam}&sample=1${nameParam}${regNoParam}${serialParam}${partParam}${issueParam}`;
+      } else if (sample.type === 'field_study') {
         endpoint = `/admin/certificates/0/download?type=field_study${trackParam}&sample=1${nameParam}${regNoParam}${serialParam}`;
       } else if (sample.type === 'critical_thinking') {
         endpoint = `/admin/certificates/0/download?type=critical_thinking${trackParam}&sample=1${nameParam}${regNoParam}${serialParam}`;
       }
-      const targetCode = (sample.type === 'field_study' || sample.type === 'critical_thinking')
+      const targetCode = (sample.type === 'field_study' || sample.type === 'critical_thinking' || sample.type === 'executive_completion')
         ? (sample.regNo || 'CBETC001062026')
         : (sample.serial || 'CBEC-ID-VI-20260001');
       const filename = generateCertificateDownloadFileName(
@@ -1039,7 +1089,9 @@ const activeTrackKey = (sample.type === 'field_study' && sample.trackSlug) ? sam
                 setSelectedKey(
                   (sample.type === 'critical_thinking' || sample.type === 'field_study')
                     ? 'fs_recipient_name'
-                    : (sample.type === 'executive' ? 'exec_recipient_name' : 'recipient_name')
+                    : (sample.type === 'executive'
+                        ? 'exec_recipient_name'
+                        : (sample.type === 'executive_completion' ? 'exec_comp_recipient_name' : 'recipient_name'))
                 );
               }}
               className={`text-xs px-2 sm:px-2.5 py-1 rounded-md transition ${activeSide === 'front' ? 'bg-indigo-600 text-white font-semibold shadow-xs' : 'text-slate-400 hover:text-white'}`}
@@ -1053,7 +1105,7 @@ const activeTrackKey = (sample.type === 'field_study' && sample.trackSlug) ? sam
                 setSelectedKey(
                   (sample.type === 'critical_thinking' || sample.type === 'field_study')
                     ? 'fs_back_name'
-                    : 'back_title'
+                    : (sample.type === 'executive_completion' ? 'exec_comp_back_name' : 'back_title')
                 );
               }}
               className={`text-xs px-2 sm:px-2.5 py-1 rounded-md transition ${activeSide === 'back' ? 'bg-indigo-600 text-white font-semibold shadow-xs' : 'text-slate-400 hover:text-white'}`}
@@ -1090,6 +1142,19 @@ const activeTrackKey = (sample.type === 'field_study' && sample.trackSlug) ? sam
               className={`text-xs px-2 sm:px-2.5 py-1 rounded-md transition ${sample.type === 'executive' ? 'bg-amber-600 text-white font-semibold' : 'text-slate-400 hover:text-white'}`}
             >
               Executive
+            </button>
+            <button
+              onClick={() => {
+                const savedDefaultPart = layout.exec_comp_date_participation?.default_text;
+                setSample({
+                  ...PRESETS.executive_completion,
+                  dateParticipation: savedDefaultPart || PRESETS.executive_completion.dateParticipation,
+                });
+                setSelectedKey(activeSide === 'front' ? 'exec_comp_recipient_name' : 'exec_comp_back_name');
+              }}
+              className={`text-xs px-2 sm:px-2.5 py-1 rounded-md transition ${sample.type === 'executive_completion' ? 'bg-amber-500 text-slate-950 font-semibold' : 'text-slate-400 hover:text-white'}`}
+            >
+              Exec. Completion
             </button>
             <button
               onClick={() => {
@@ -1317,6 +1382,77 @@ style={{
                         style={{ top: mmToPx(layout.fs_date_issue?.top ?? 141.5), left: mmToPx(layout.fs_date_issue?.left ?? 0), right: mmToPx(-(layout.fs_date_issue?.left ?? 0)), textAlign: 'center', fontSize: `${(layout.fs_date_issue?.font_size ?? 14.0) * (SCALE / 3.4)}px`, fontWeight: 400, color: '#000000', fontFamily: "'Arial MT Pro', Arial, sans-serif", zIndex: 10 }}
                       >
                         <span className="px-2" style={{ backgroundColor: '#F8F8F8' }}>{sample.dateIssue || 'Jakarta, 11 June 2026'}</span>
+                      </div>
+                    </>
+                  ) : sample.type === 'executive_completion' ? (
+                    <>
+                      {templateImgExecCompFront
+                        ? <img src={templateImgExecCompFront} alt="Template Executive Completion Depan" className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+                        : <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm">Memuat template executive completion depan...</div>
+                      }
+
+                      {/* Executive Completion Recipient Name */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_comp_recipient_name'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_comp_recipient_name' ? 'ring-2 ring-blue-500 bg-amber-100/15 rounded' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{
+                          top: mmToPx(layout.exec_comp_recipient_name?.top ?? 73.5),
+                          left: mmToPx(24 + (layout.exec_comp_recipient_name?.left ?? 0)),
+                          right: mmToPx(24 - (layout.exec_comp_recipient_name?.left ?? 0)),
+                          height: mmToPx(14),
+                          lineHeight: `${mmToPx(14)}px`,
+                          textAlign: 'center',
+                          fontSize: `${(((sample.name?.length ?? 0) > 42 ? Math.min(layout.exec_comp_recipient_name?.font_size ?? 34.0, 23.0) : ((sample.name?.length ?? 0) > 32 ? Math.min(layout.exec_comp_recipient_name?.font_size ?? 34.0, 27.0) : (layout.exec_comp_recipient_name?.font_size ?? 34.0)))) * (SCALE / 3.4)}px`,
+                          fontStyle: 'normal',
+                          fontWeight: 400,
+                          color: '#edd076',
+                          fontFamily: "'Pinyon Script', 'Georgia', 'Times New Roman', serif",
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          zIndex: 10,
+                        }}
+                      >
+                        {sample.name}
+                      </div>
+
+                      {/* Executive Completion Date of Participation */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_comp_date_participation'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_comp_date_participation' ? 'ring-2 ring-blue-500 bg-blue-500/20 rounded' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{
+                          top: mmToPx(layout.exec_comp_date_participation?.top ?? 139.5),
+                          left: mmToPx(layout.exec_comp_date_participation?.left ?? 0),
+                          right: mmToPx(-(layout.exec_comp_date_participation?.left ?? 0)),
+                          textAlign: 'center',
+                          fontSize: `${(layout.exec_comp_date_participation?.font_size ?? 10.5) * (SCALE / 3.4)}px`,
+                          fontWeight: 700,
+                          color: '#ffffff',
+                          fontFamily: "Arial, Helvetica, sans-serif",
+                          zIndex: 10,
+                        }}
+                      >
+                        {/^\s*on\s+/i.test(sample.dateParticipation || '')
+                          ? sample.dateParticipation
+                          : `on ${sample.dateParticipation || '21 May - 06 June 2026'}`}
+                      </div>
+
+                      {/* Executive Completion Place & Date of Issue */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_comp_date_issue'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_comp_date_issue' ? 'ring-2 ring-blue-500 bg-blue-500/20 rounded' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{
+                          top: mmToPx(layout.exec_comp_date_issue?.top ?? 150.8),
+                          left: mmToPx(layout.exec_comp_date_issue?.left ?? 0),
+                          right: mmToPx(-(layout.exec_comp_date_issue?.left ?? 0)),
+                          textAlign: 'center',
+                          fontSize: `${(layout.exec_comp_date_issue?.font_size ?? 10.5) * (SCALE / 3.4)}px`,
+                          fontWeight: 400,
+                          color: '#ffffff',
+                          fontFamily: "Arial, Helvetica, sans-serif",
+                          zIndex: 10,
+                        }}
+                      >
+                        {sample.dateIssue || 'Jakarta, 07 June 2026'}
                       </div>
                     </>
                   ) : sample.type === 'executive' ? (
@@ -1649,6 +1785,53 @@ style={{
                           </>
                         );
                       })()}
+                    </>
+                  ) : sample.type === 'executive_completion' ? (
+                    <>
+                      {templateImgExecCompBack
+                        ? <img src={templateImgExecCompBack} alt="Template Executive Completion Belakang" className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+                        : (
+                          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 text-slate-300 px-8 text-center gap-2">
+                            <p className="text-sm font-semibold text-amber-300">Gambar Halaman Belakang Belum Diunggah</p>
+                          </div>
+                        )
+                      }
+
+                      {/* Executive Completion Back Name */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_comp_back_name'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_comp_back_name' ? 'ring-2 ring-blue-500 bg-blue-500/20 rounded px-1' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{
+                          top: mmToPx(layout.exec_comp_back_name?.top ?? 18.6),
+                          left: mmToPx(layout.exec_comp_back_name?.left ?? 23.0),
+                          fontSize: `${(layout.exec_comp_back_name?.font_size ?? 10.0) * (SCALE / 3.4)}px`,
+                          fontWeight: 400,
+                          color: '#ffffff',
+                          fontFamily: "Arial, Helvetica, sans-serif",
+                          whiteSpace: 'nowrap',
+                          zIndex: 10,
+                        }}
+                      >
+                        {sample.name}
+                      </div>
+
+                      {/* Executive Completion Back Registration Number */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_comp_back_reg_no'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_comp_back_reg_no' ? 'ring-2 ring-blue-500 bg-blue-500/20 rounded px-1' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{
+                          top: mmToPx(layout.exec_comp_back_reg_no?.top ?? 24.4),
+                          left: mmToPx(layout.exec_comp_back_reg_no?.left ?? 47.8),
+                          fontSize: `${(layout.exec_comp_back_reg_no?.font_size ?? 10.0) * (SCALE / 3.4)}px`,
+                          fontWeight: 400,
+                          color: '#ffffff',
+                          fontFamily: "Arial, Helvetica, sans-serif",
+                          whiteSpace: 'nowrap',
+                          zIndex: 10,
+                        }}
+                      >
+                        {sample.regNo || 'CBETCEXE001062026'}
+                      </div>
                     </>
                   ) : sample.type === 'executive' ? (
                     <>
@@ -2045,7 +2228,9 @@ style={{
                     ? (activeSide === 'front' ? FIELD_LIST_FS_FRONT : FIELD_LIST_FS_BACK)
                     : (sample.type === 'executive'
                         ? (activeSide === 'front' ? FIELD_LIST_EXEC_FRONT : [])
-                        : (activeSide === 'front' ? FIELD_LIST_FRONT : FIELD_LIST_BACK))
+                        : (sample.type === 'executive_completion'
+                            ? (activeSide === 'front' ? FIELD_LIST_EXEC_COMP_FRONT : FIELD_LIST_EXEC_COMP_BACK)
+                            : (activeSide === 'front' ? FIELD_LIST_FRONT : FIELD_LIST_BACK)))
                   ).map(({ key, label }) => (
                     <button key={key} onClick={() => { setSelectedKey(key); setEditMode(true); }}
                       className={`w-full text-left flex items-center justify-between px-3 py-2 rounded-lg text-xs transition ${selectedKey === key ? 'bg-blue-600/25 text-blue-200 border border-blue-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
@@ -2136,7 +2321,7 @@ style={{
                   </div>
                 )}
 
-                {(selectedKey === 'recipient_name' || selectedKey === 'fs_recipient_name') && (
+                {(selectedKey === 'recipient_name' || selectedKey === 'fs_recipient_name' || selectedKey === 'exec_comp_recipient_name' || selectedKey === 'exec_comp_back_name') && (
                   <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/80 space-y-1.5">
                     <label className="text-[10px] text-slate-400 block font-medium">Nama Peserta (Simulasi Tampilan)</label>
                     <input
@@ -2144,6 +2329,58 @@ style={{
                       value={sample.name}
                       onChange={e => setSample({ ...sample, name: e.target.value })}
                       className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 font-bold text-blue-200"
+                    />
+                  </div>
+                )}
+
+                {selectedKey === 'exec_comp_back_reg_no' && (
+                  <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/80 space-y-1.5">
+                    <label className="text-[10px] text-slate-400 block font-medium">Nomor Registrasi (Simulasi Tampilan)</label>
+                    <input
+                      type="text"
+                      value={sample.regNo || ''}
+                      onChange={e => setSample({ ...sample, regNo: e.target.value })}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 font-mono font-bold text-blue-200"
+                      placeholder="CBETCEXE001062026"
+                    />
+                  </div>
+                )}
+
+                {selectedKey === 'exec_comp_date_participation' && (
+                  <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/80 space-y-1.5">
+                    <label className="text-[10px] text-slate-400 block font-medium">Default Tanggal Partisipasi (Fallback Non-Batch)</label>
+                    <input
+                      type="text"
+                      value={sample.dateParticipation || ''}
+                      onChange={e => {
+                        const val = e.target.value;
+                        setSample({ ...sample, dateParticipation: val });
+                        setLayout(prev => ({
+                          ...prev,
+                          exec_comp_date_participation: {
+                            ...prev.exec_comp_date_participation,
+                            default_text: val,
+                          },
+                        }));
+                      }}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                      placeholder="21 May - 06 June 2026"
+                    />
+                    <p className="text-[10px] text-slate-500 leading-normal">
+                      ℹ️ Peserta dalam Batch otomatis memakai jadwal Batch; nilai ini dipakai jika tanpa Batch dan ikut tersimpan saat klik Simpan.
+                    </p>
+                  </div>
+                )}
+
+                {selectedKey === 'exec_comp_date_issue' && (
+                  <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/80 space-y-1.5">
+                    <label className="text-[10px] text-slate-400 block font-medium">Tempat &amp; Tanggal Terbit (Simulasi Tampilan)</label>
+                    <input
+                      type="text"
+                      value={sample.dateIssue || ''}
+                      onChange={e => setSample({ ...sample, dateIssue: e.target.value })}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                      placeholder="Jakarta, 07 June 2026"
                     />
                   </div>
                 )}
@@ -2276,7 +2513,7 @@ style={{
 
               {openSection === 'preview' && (
                 <div className="px-4 pb-4 space-y-3">
-                  {(sample.type === 'critical_thinking' || sample.type === 'field_study') ? (
+                  {(sample.type === 'critical_thinking' || sample.type === 'field_study' || sample.type === 'executive_completion') ? (
                     <>
                       {/* Nama Peserta */}
                       <div>
@@ -2290,15 +2527,17 @@ style={{
                       </div>
 
                       {/* Judul Pelatihan */}
-                      <div>
-                        <label className="text-[11px] text-slate-500 block mb-1">Judul Pelatihan</label>
-                        <input
-                          type="text"
-                          value={sample.courseTitle || ''}
-                          onChange={e => setSample({ ...sample, courseTitle: e.target.value })}
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
-                        />
-                      </div>
+                      {sample.type !== 'executive_completion' && (
+                        <div>
+                          <label className="text-[11px] text-slate-500 block mb-1">Judul Pelatihan</label>
+                          <input
+                            type="text"
+                            value={sample.courseTitle || ''}
+                            onChange={e => setSample({ ...sample, courseTitle: e.target.value })}
+                            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                          />
+                        </div>
+                      )}
 
                       {/* Tanggal Partisipasi */}
                       <div>
@@ -2306,9 +2545,21 @@ style={{
                         <input
                           type="text"
                           value={sample.dateParticipation || ''}
-                          onChange={e => setSample({ ...sample, dateParticipation: e.target.value })}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setSample({ ...sample, dateParticipation: val });
+                            if (sample.type === 'executive_completion') {
+                              setLayout(prev => ({
+                                ...prev,
+                                exec_comp_date_participation: {
+                                  ...prev.exec_comp_date_participation,
+                                  default_text: val,
+                                },
+                              }));
+                            }
+                          }}
                           className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
-                          placeholder="20 May – 11 June 2026"
+                          placeholder={sample.type === 'executive_completion' ? '21 May - 06 June 2026' : '20 May – 11 June 2026'}
                         />
                       </div>
 
@@ -2321,7 +2572,8 @@ style={{
                             onClick={() => {
                               const today = new Date();
                               const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-                              const todayIssue = `Jakarta, ${today.getDate()} ${monthNames[today.getMonth()]} ${today.getFullYear()}`;
+                              const dayStr = sample.type === 'executive_completion' ? String(today.getDate()).padStart(2, '0') : String(today.getDate());
+                              const todayIssue = `Jakarta, ${dayStr} ${monthNames[today.getMonth()]} ${today.getFullYear()}`;
                               const newRegNo = sample.regNo ? syncRegNoWithDate(sample.regNo, todayIssue) : sample.regNo;
                               const newSerial = syncSerialWithDate(sample.serial, todayIssue);
                               setSample({ ...sample, dateIssue: todayIssue, regNo: newRegNo, serial: newSerial });
@@ -2342,7 +2594,7 @@ style={{
                             setSample({ ...sample, dateIssue: newDateIssue, regNo: newRegNo, serial: newSerial });
                           }}
                           className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
-                          placeholder="Jakarta, 11 June 2026"
+                          placeholder={sample.type === 'executive_completion' ? 'Jakarta, 07 June 2026' : 'Jakarta, 11 June 2026'}
                         />
                       </div>
 
@@ -2354,7 +2606,7 @@ style={{
                           value={sample.regNo || ''}
                           onChange={e => setSample({ ...sample, regNo: e.target.value })}
                           className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
-                          placeholder="CBETC001062026"
+                          placeholder={sample.type === 'executive_completion' ? 'CBETCEXE001062026' : 'CBETC001062026'}
                         />
                       </div>
                     </>
