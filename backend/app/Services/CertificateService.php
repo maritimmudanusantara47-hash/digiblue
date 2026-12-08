@@ -24,7 +24,7 @@ class CertificateService
      * - Blue Shipping: BSP
      * - Blue Tourism: BTR
      * - Blue Port: BPT
-     * - Executive / Lainnya: EXE
+     * - Executive / Lainnya: EXEC
      */
     public function getTrackCode(?\App\Models\Course $course): ?string
     {
@@ -33,11 +33,15 @@ class CertificateService
         }
 
         $title = strtolower($course->title ?? '');
-        $slug  = strtolower($course->slug ?? '');
+        $slug = strtolower($course->slug ?? '');
         $levelCode = strtolower($course->certificationLevel->code ?? '');
 
         if ($levelCode === 'fnd' || str_contains($slug, 'foundation') || str_contains($title, 'foundation')) {
             return null;
+        }
+
+        if (in_array($levelCode, ['exe', 'exec'], true) || str_contains($slug, 'executive') || str_contains($title, 'executive') || str_contains($title, 'exec.')) {
+            return 'EXEC';
         }
 
         if (str_contains($slug, 'business') || str_contains($title, 'business') || str_contains($slug, 'bizdev') || str_contains($title, 'bizdev')) {
@@ -76,9 +80,6 @@ class CertificateService
         if (str_contains($slug, 'port') || str_contains($title, 'port')) {
             return 'BPT';
         }
-        if ($levelCode === 'exe' || str_contains($slug, 'executive') || str_contains($title, 'executive') || str_contains($slug, 'exe') || str_contains($title, 'exe')) {
-            return 'EXE';
-        }
 
         return null;
     }
@@ -90,11 +91,11 @@ class CertificateService
      */
     public function generateSerialNumbers(int $sequence, ?\DateTimeInterface $date = null, ?string $trackCode = null): array
     {
-        $date       = $date ?? now();
-        $year       = $date->format('Y');
-        $monthRoman = $this->toRoman((int)$date->format('n'));
-        $seq        = str_pad($sequence, 4, '0', STR_PAD_LEFT);
-        $randomKey  = strtoupper(Str::random(3));
+        $date = $date ?? now();
+        $year = $date->format('Y');
+        $monthRoman = $this->toRoman((int) $date->format('n'));
+        $seq = str_pad($sequence, 4, '0', STR_PAD_LEFT);
+        $randomKey = strtoupper(Str::random(3));
 
         if (!empty($trackCode)) {
             $serialNumber = "CBEC/{$trackCode}/ID/{$monthRoman}/{$year}{$seq}";
@@ -105,7 +106,7 @@ class CertificateService
         }
 
         return [
-            'serial_number'  => $serialNumber,
+            'serial_number' => $serialNumber,
             'serial_url_key' => $serialUrlKey,
         ];
     }
@@ -118,10 +119,10 @@ class CertificateService
      */
     public function generateCbetcRegNo(int $sequence, ?\DateTimeInterface $date = null, ?string $trackCode = null): string
     {
-        $date  = $date ?? now();
-        $year  = $date->format('Y');
+        $date = $date ?? now();
+        $year = $date->format('Y');
         $month = $date->format('m');
-        $seq   = str_pad($sequence, 3, '0', STR_PAD_LEFT);
+        $seq = str_pad($sequence, 3, '0', STR_PAD_LEFT);
 
         if (!empty($trackCode)) {
             return "CBETC{$trackCode}{$seq}{$month}{$year}";
@@ -159,7 +160,7 @@ class CertificateService
      */
     public function getNextSequence(?int $year = null, ?string $trackCode = null): int
     {
-        $year = $year ?? (int)date('Y');
+        $year = $year ?? (int) date('Y');
 
         $serials = Certificate::whereNotNull('serial_number')
             ->where('serial_number', 'like', "%{$year}%")
@@ -168,7 +169,7 @@ class CertificateService
         $maxSeq = 0;
 
         foreach ($serials as $sn) {
-            $sn = trim((string)$sn);
+            $sn = trim((string) $sn);
             if (empty($sn)) {
                 continue;
             }
@@ -188,7 +189,7 @@ class CertificateService
 
             // Pola: {year}(\d+) di akhir nomor seri
             if (preg_match('/' . $year . '(\d{1,6})$/', $sn, $matches)) {
-                $seqVal = (int)$matches[1];
+                $seqVal = (int) $matches[1];
                 if ($seqVal > $maxSeq) {
                     $maxSeq = $seqVal;
                 }
@@ -204,9 +205,18 @@ class CertificateService
     private function toRoman(int $month): string
     {
         $map = [
-            1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV',
-            5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII',
-            9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII',
+            1 => 'I',
+            2 => 'II',
+            3 => 'III',
+            4 => 'IV',
+            5 => 'V',
+            6 => 'VI',
+            7 => 'VII',
+            8 => 'VIII',
+            9 => 'IX',
+            10 => 'X',
+            11 => 'XI',
+            12 => 'XII',
         ];
 
         return $map[$month] ?? 'I';
@@ -237,7 +247,7 @@ class CertificateService
     public function isEligibleForCertificate(Enrollment $enrollment): array
     {
         $course = $enrollment->course;
-        $level  = $course?->certificationLevel;
+        $level = $course?->certificationLevel;
 
         if (!$course) {
             return ['eligible' => false, 'reason' => 'Kursus tidak ditemukan.'];
@@ -278,7 +288,7 @@ class CertificateService
                 if (!$sub || $sub->score === null) {
                     return [
                         'eligible' => false,
-                        'reason'   => 'Modul Critical Thinking belum diselesaikan atau belum dinilai.',
+                        'reason' => 'Modul Critical Thinking belum diselesaikan atau belum dinilai.',
                     ];
                 }
                 continue;
@@ -289,22 +299,22 @@ class CertificateService
             if (!$sub) {
                 return [
                     'eligible' => false,
-                    'reason'   => "Materi '{$content->title}' belum diselesaikan.",
+                    'reason' => "Materi '{$content->title}' belum diselesaikan.",
                 ];
             }
 
             if ($sub->score === null) {
                 return [
                     'eligible' => false,
-                    'reason'   => "Tugas '{$content->title}' masih menunggu penilaian assessor.",
+                    'reason' => "Tugas '{$content->title}' masih menunggu penilaian assessor.",
                 ];
             }
 
             // Untuk MCQ, pastikan lulus (skor >= 70)
-            if ($content->content_type === 'mcq_quiz' && (float)$sub->score < 70) {
+            if ($content->content_type === 'mcq_quiz' && (float) $sub->score < 70) {
                 return [
                     'eligible' => false,
-                    'reason'   => "Kuis '{$content->title}' belum mencapai nilai kelulusan minimal (70).",
+                    'reason' => "Kuis '{$content->title}' belum mencapai nilai kelulusan minimal (70).",
                 ];
             }
         }
@@ -316,11 +326,11 @@ class CertificateService
                 $releaseDate = \Carbon\Carbon::parse($batch->certificate_issue_date)->startOfDay();
                 if (now()->startOfDay()->lt($releaseDate)) {
                     return [
-                        'eligible'               => false,
-                        'coursework_completed'   => true,
+                        'eligible' => false,
+                        'coursework_completed' => true,
                         'scheduled_release_date' => $batch->certificate_issue_date->toDateString(),
-                        'batch_name'             => $batch->batch_name,
-                        'reason'                 => "Seluruh materi & tugas telah tuntas! Sertifikat resmi untuk {$batch->batch_name} dijadwalkan terbit pada " . $releaseDate->locale('id')->isoFormat('D MMMM Y') . '.',
+                        'batch_name' => $batch->batch_name,
+                        'reason' => "Seluruh materi & tugas telah tuntas! Sertifikat resmi untuk {$batch->batch_name} dijadwalkan terbit pada " . $releaseDate->locale('id')->isoFormat('D MMMM Y') . '.',
                     ];
                 }
             }
@@ -372,20 +382,20 @@ class CertificateService
             }
         }
 
-        $year      = (int)$dateObj->format('Y');
+        $year = (int) $dateObj->format('Y');
         $trackCode = $this->getTrackCode($course);
-        $sequence  = $this->getNextSequence($year, $trackCode);
-        $serials   = $this->generateSerialNumbers($sequence, $dateObj, $trackCode);
+        $sequence = $this->getNextSequence($year, $trackCode);
+        $serials = $this->generateSerialNumbers($sequence, $dateObj, $trackCode);
 
         $certificate = Certificate::create([
-            'enrollment_id'  => $enrollment->id,
-            'user_id'        => $enrollment->user_id,
-            'serial_number'  => $serials['serial_number'],
+            'enrollment_id' => $enrollment->id,
+            'user_id' => $enrollment->user_id,
+            'serial_number' => $serials['serial_number'],
             'serial_url_key' => $serials['serial_url_key'],
-            'grade'          => $grade,
-            'date_of_issue'  => $dateObj->toDateString(),
+            'grade' => $grade,
+            'date_of_issue' => $dateObj->toDateString(),
             'place_of_issue' => 'Jakarta, Indonesia',
-            'sync_status'    => 'pending',
+            'sync_status' => 'pending',
         ]);
 
         $enrollment->update(['status' => 'completed']);
@@ -526,26 +536,29 @@ class CertificateService
         $course = $cert->enrollment?->course;
         $courseTitle = $course?->title ?? '';
         $courseSlug = $course?->slug ?? '';
+        $levelCode = strtolower($course?->certificationLevel?->code ?? '');
         $userName = $cert->user?->name ?? 'Peserta';
 
         $cleanCourse = 'Foundation';
         $combined = strtolower($courseSlug . ' ' . $courseTitle);
         if (str_contains($combined, 'foundation')) {
             $cleanCourse = 'Foundation';
+        } elseif (in_array($levelCode, ['exe', 'exec'], true) || str_contains($combined, 'executive') || str_contains($combined, 'exec.')) {
+            $cleanCourse = 'Executive';
         } else {
             $specMap = [
                 'blue-business-development' => 'Blue-Business-Development',
-                'blue-carbon'               => 'Blue-Carbon',
-                'blue-community-development'=> 'Blue-Community-Development',
-                'blue-circular-economy'     => 'Blue-Circular-Economy',
-                'blue-data-intelligence'    => 'Blue-Data-Intelligence',
-                'blue-energy'               => 'Blue-Energy',
-                'blue-farming'              => 'Blue-Farming',
-                'blue-finance'              => 'Blue-Finance',
-                'blue-food'                 => 'Blue-Food',
-                'blue-port'                 => 'Blue-Port',
-                'blue-shipping'             => 'Blue-Shipping',
-                'blue-tourism'              => 'Blue-Tourism',
+                'blue-carbon' => 'Blue-Carbon',
+                'blue-community-development' => 'Blue-Community-Development',
+                'blue-circular-economy' => 'Blue-Circular-Economy',
+                'blue-data-intelligence' => 'Blue-Data-Intelligence',
+                'blue-energy' => 'Blue-Energy',
+                'blue-farming' => 'Blue-Farming',
+                'blue-finance' => 'Blue-Finance',
+                'blue-food' => 'Blue-Food',
+                'blue-port' => 'Blue-Port',
+                'blue-shipping' => 'Blue-Shipping',
+                'blue-tourism' => 'Blue-Tourism',
             ];
 
             $matched = null;
@@ -590,5 +603,105 @@ class CertificateService
         }
 
         return "Certificate-Competence-{$cleanCourse}-{$cleanUser}{$codeSuffix}.pdf";
+    }
+
+    /**
+     * Deteksi apakah kursus/sertifikat termasuk level Executive
+     */
+    public function isExecutiveCertificate(Certificate $cert): bool
+    {
+        $course = $cert->enrollment?->course;
+        $courseTitle = strtolower($course->title ?? '');
+        $courseSlug = strtolower($course->slug ?? '');
+        $levelName = strtolower($course->certificationLevel->name ?? '');
+        $levelCode = strtolower($course->certificationLevel->code ?? '');
+        $serial = strtoupper($cert->serial_number ?? '');
+
+        return in_array($levelCode, ['exe', 'exec'], true)
+            || str_contains($levelName, 'executive')
+            || str_contains($courseSlug, 'executive')
+            || str_contains($courseTitle, 'executive')
+            || str_contains($courseTitle, 'exec.')
+            || str_contains($serial, '/EXEC/');
+    }
+
+    /**
+     * Render PDF Certificate of Competence (Foundation, Specialization, atau Executive)
+     */
+    public function renderCompetencePdf(Certificate $cert): \Barryvdh\DomPDF\PDF
+    {
+        $verificationUrl = config('app.tbe_base_url', 'https://theblueeconomist.org')
+            . "/certification/{$cert->serial_url_key}";
+
+        $qrSvg = (string) QrCode::format('svg')->size(140)->generate($verificationUrl);
+        $qrImageBase64 = base64_encode($qrSvg);
+
+        $course = $cert->enrollment?->course;
+        $level = $course?->certificationLevel;
+        $courseTitle = $course->title ?? '';
+        $courseSlug = $course->slug ?? '';
+        $levelName = $level->name ?? '';
+        $levelCode = $level->code ?? '';
+
+        $isFoundation = str_contains(strtolower($courseTitle), 'foundation')
+            || str_contains(strtolower($courseSlug), 'foundation')
+            || str_contains(strtolower($levelName), 'foundation')
+            || strtolower($levelCode) === 'fnd'
+            || strtolower($levelCode) === 'foundation';
+
+        $isExecutive = !$isFoundation && $this->isExecutiveCertificate($cert);
+
+        if ($isExecutive && view()->exists('certificates.template_executive')) {
+            $frontPath = resource_path('images/template_executive_front.png');
+            $backPath = resource_path('images/template_executive_back.png');
+            $layoutPath = storage_path('app/cert_layout.json');
+            $layout = file_exists($layoutPath) ? json_decode(file_get_contents($layoutPath), true) : [];
+
+            return \Barryvdh\DomPDF\Facade\Pdf::loadView('certificates.template_executive', [
+                'certificate' => $cert,
+                'user' => $cert->user,
+                'course' => $course,
+                'level' => $level,
+                'qrImageBase64' => $qrImageBase64,
+                'templateBase64' => file_exists($frontPath) ? base64_encode(file_get_contents($frontPath)) : null,
+                'templateBackBase64' => file_exists($backPath) ? base64_encode(file_get_contents($backPath)) : null,
+                'layout' => $layout,
+            ])->setPaper('a4', 'landscape');
+        }
+
+        $frontTemplateName = $isFoundation ? 'template_foundation.png' : 'template_CBEc.png';
+        $templatePath = file_exists(resource_path("images/{$frontTemplateName}"))
+            ? resource_path("images/{$frontTemplateName}")
+            : (file_exists(resource_path('images/template_CBEc.png'))
+                ? resource_path('images/template_CBEc.png')
+                : resource_path('images/cbectemplate.jpg'));
+        $templateBase64 = file_exists($templatePath)
+            ? base64_encode(file_get_contents($templatePath))
+            : null;
+
+        $specBackPath = resource_path("images/template_cbec_back_{$courseSlug}.png");
+        $hasCustomBackTemplate = false;
+
+        if (!$isFoundation && file_exists($specBackPath)) {
+            $templateBackPath = $specBackPath;
+            $hasCustomBackTemplate = true;
+        } else {
+            $templateBackPath = resource_path('images/template_back.png');
+        }
+
+        $templateBackBase64 = file_exists($templateBackPath)
+            ? base64_encode(file_get_contents($templateBackPath))
+            : null;
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('certificates.template', [
+            'certificate' => $cert,
+            'user' => $cert->user,
+            'course' => $course,
+            'level' => $level,
+            'qrImageBase64' => $qrImageBase64,
+            'templateBase64' => $templateBase64,
+            'templateBackBase64' => $templateBackBase64,
+            'hasCustomBackTemplate' => $hasCustomBackTemplate,
+        ])->setPaper('a4', 'landscape');
     }
 }

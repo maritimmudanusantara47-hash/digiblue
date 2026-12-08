@@ -13,6 +13,7 @@ class CourseSeeder extends Seeder
     {
         $foundation = CertificationLevel::where('code', 'FND')->first();
         $spec       = CertificationLevel::where('code', 'SPEC')->first();
+        $executive  = CertificationLevel::where('code', 'EXE')->first();
 
         // Foundation
         Course::updateOrCreate(
@@ -26,6 +27,21 @@ class CourseSeeder extends Seeder
                 'order_index' => 1,
             ]
         );
+
+        // Executive and Leaders (CBEc Exec.)
+        if ($executive) {
+            Course::updateOrCreate(
+                ['slug' => 'certified-blue-economist-executive'],
+                [
+                    'certification_level_id' => $executive->id,
+                    'title' => 'Certified Blue Economist (Executive) - CBEc (Exec.)',
+                    'description' => 'Program sertifikasi eksekutif internasional CBEc (Exec.) yang dirancang khusus untuk Senior Executives dan Leaders dalam tata kelola serta inovasi nilai ekonomi biru.',
+                    'price' => 2500000,
+                    'is_active' => true,
+                    'order_index' => 1,
+                ]
+            );
+        }
 
         // 12 Specialization Tracks (Sesuai Academic Handbook MaritimX Academy Entry 2026)
         $specializations = [
