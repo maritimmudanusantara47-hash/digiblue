@@ -530,6 +530,7 @@ class CertificateService
      * - Competence:          Certificate-Competence-{CourseName}-{UserName}-{SerialNumber}.pdf
      * - Field Study:         Certificate-Completion-Field-Study-{CourseName}-{UserName}-{RegNo}.pdf
      * - Critical Thinking:   Certificate-Completion-Critical-Thinking-{CourseName}-{UserName}-{RegNo}.pdf
+     * - Executive Completion: Certificate-Completion-Executive-{UserName}-{RegNo}.pdf
      */
     public function generateCertificateFileName(Certificate $cert, ?string $type = null, ?string $code = null): string
     {
@@ -584,7 +585,7 @@ class CertificateService
         }
 
         if (empty($code)) {
-            if ($type === 'field_study' || $type === 'critical_thinking') {
+            if (in_array($type, ['field_study', 'critical_thinking', 'executive_completion'], true)) {
                 $code = $this->getCbetcRegNoForCertificate($cert);
             } else {
                 $code = $cert->serial_number ?? '';
@@ -593,6 +594,10 @@ class CertificateService
 
         $cleanCode = trim(preg_replace('/[^a-zA-Z0-9]+/', '-', $code), '-');
         $codeSuffix = !empty($cleanCode) ? "-{$cleanCode}" : '';
+
+        if ($type === 'executive_completion') {
+            return "Certificate-Completion-Executive-{$cleanUser}{$codeSuffix}.pdf";
+        }
 
         if ($type === 'field_study') {
             return "Certificate-Completion-Field-Study-{$cleanCourse}-{$cleanUser}{$codeSuffix}.pdf";
@@ -702,6 +707,102 @@ class CertificateService
             'templateBase64' => $templateBase64,
             'templateBackBase64' => $templateBackBase64,
             'hasCustomBackTemplate' => $hasCustomBackTemplate,
+        ])->setPaper('a4', 'landscape');
+    }
+
+    /**
+     * Tentukan teks tanggal partisipasi untuk Certificate of Completion (Executive):
+     * 1. Override eksplisit (misal dari Template Designer / query param)
+     * 2. Jadwal Batch (start_date - end_date / in_class_learning_date - certificate_issue_date)
+     * 3. Default text dari cert_layout.json (exec_comp_date_participation.default_text)
+     * 4. Fallback dari date_of_issue sertifikat
+     */
+    public function resolveParticipationDateForCertificate(Certificate $cert, ?string $override = null, ?array $layout = null): string
+    {
+        if (!empty(trim((string) $override))) {
+            return trim((string) $override);
+        }
+
+        $enrollment = $cert->enrollment;
+        $batch = $enrollment?->batch;
+        if (!$batch && $enrollment?->batch_id) {
+            $batch = \App\Models\CourseBatch::find($enrollment->batch_id);
+        }
+
+        if ($batch) {
+            $start = $batch->start_date ?: $batch->in_class_learning_date;
+            $end = $batch->end_date ?: $batch->certificate_issue_date;
+
+            if ($start && $end) {
+                $s = \Carbon\Carbon::parse($start);
+                $e = \Carbon\Carbon::parse($end);
+
+                if ($s->format('Y-m') === $e->format('Y-m')) {
+                    return $s->format('d') . ' - ' . $e->format('d F Y');
+                }
+                if ($s->format('Y') === $e->format('Y')) {
+                    return $s->format('d F') . ' - ' . $e->format('d F Y');
+                }
+
+                return $s->format('d F Y') . ' - ' . $e->format('d F Y');
+            }
+
+            if ($start) {
+                $s = \Carbon\Carbon::parse($start);
+                $e = \Carbon\Carbon::parse($cert->date_of_issue ?? now());
+
+                return ($s->format('Y') === $e->format('Y'))
+                    ? $s->format('d F') . ' - ' . $e->format('d F Y')
+                    : $s->format('d F Y') . ' - ' . $e->format('d F Y');
+            }
+        }
+
+        $layoutDefault = trim((string) ($layout['exec_comp_date_participation']['default_text'] ?? ''));
+        if (!empty($layoutDefault)) {
+            return $layoutDefault;
+        }
+
+        $issueCarbon = \Carbon\Carbon::parse($cert->date_of_issue ?? now());
+        $startFallback = $issueCarbon->copy()->subDays(16);
+
+        return ($startFallback->format('Y-m') === $issueCarbon->format('Y-m'))
+            ? $startFallback->format('d') . ' - ' . $issueCarbon->format('d F Y')
+            : $startFallback->format('d F') . ' - ' . $issueCarbon->format('d F Y');
+    }
+
+    /**
+     * Render PDF Certificate of Completion untuk Executive & Leaders
+     */
+    public function renderExecutiveCompletionPdf(Certificate $cert, array $options = []): \Barryvdh\DomPDF\PDF
+    {
+        $layoutPath = storage_path('app/cert_layout.json');
+        $layout = file_exists($layoutPath) ? json_decode(file_get_contents($layoutPath), true) : [];
+
+        $frontPath = resource_path('images/template_executive_completion_front.png');
+        $backPath = resource_path('images/template_executive_completion_back.png');
+
+        $participationDate = $this->resolveParticipationDateForCertificate(
+            $cert,
+            $options['participation_date'] ?? null,
+            $layout
+        );
+
+        $customDate = !empty($options['date']) ? new \DateTime($options['date']) : null;
+        $regNo = !empty($options['reg_no'])
+            ? (string) $options['reg_no']
+            : $this->getCbetcRegNoForCertificate($cert, $customDate);
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('certificates.template_executive_completion', [
+            'certificate' => $cert,
+            'user' => $cert->user,
+            'course' => $cert->enrollment?->course,
+            'level' => $cert->enrollment?->course?->certificationLevel,
+            'regNo' => $regNo,
+            'templateFrontBase64' => file_exists($frontPath) ? base64_encode(file_get_contents($frontPath)) : null,
+            'templateBackBase64' => file_exists($backPath) ? base64_encode(file_get_contents($backPath)) : null,
+            'layout' => $layout,
+            'participationDate' => $participationDate,
+            'dateIssueText' => $options['date_issue_text'] ?? null,
         ])->setPaper('a4', 'landscape');
     }
 }
