@@ -95,6 +95,16 @@ export function resolveTemplateImages(data?: CertificateData): TemplateConfig {
     };
   }
 
+  // 3.5. Executive Level
+  if (level.includes('executive') || spec.includes('executive') || serial.includes('/exec/')) {
+    return {
+      front: '/images/certificates/template_executive_front.png',
+      back: '/images/certificates/template_executive_back.png',
+      hasBack: true,
+      typeLabel: 'Executive Level',
+    };
+  }
+
   // 4. CBEc Specialization Level
   const backImg = backSlug
     ? `/images/certificates/template_cbec_back_${backSlug}.png`
@@ -175,6 +185,7 @@ export function RenderedCertificateSheet({
   const isFieldStudy =
     templateConfig.typeLabel === 'Field Study Specialization' ||
     templateConfig.typeLabel === 'Critical Thinking Completion';
+  const isExecutive = templateConfig.typeLabel === 'Executive Level';
 
   return (
     <div
@@ -192,7 +203,84 @@ export function RenderedCertificateSheet({
       {/* ── FRONT SIDE OVERLAYS ── */}
       {side === 'front' && (
         <div className="absolute inset-0 z-10 pointer-events-none">
-          {isFieldStudy ? (
+          {isExecutive ? (
+            /* Executive Front Layout */
+            <>
+              {/* Serial Number (Top Right) */}
+              <div
+                className="absolute text-slate-900 font-normal text-right"
+                style={{
+                  top: '5.14%',
+                  right: '3.7%',
+                  fontSize: '1.18cqw',
+                  lineHeight: '1.4',
+                  fontFamily: "'Poppins', Arial, sans-serif",
+                }}
+              >
+                Certificate Serial No. &nbsp;{data?.serial_number}
+              </div>
+
+              {/* Recipient Name (Gold cursive italic centered above line) */}
+              <div
+                className="absolute text-center italic truncate"
+                style={{
+                  top: '31.2%',
+                  left: '7.4%',
+                  right: '7.4%',
+                  fontSize: (data?.recipient_name?.length ?? 0) > 36 ? '2.6cqw' : '3.3cqw',
+                  lineHeight: '1.2',
+                  color: '#b68635',
+                  fontFamily: "'Georgia', 'Times New Roman', serif",
+                }}
+              >
+                {data?.recipient_name}
+              </div>
+
+              {/* Meta Block (Grade, Date of issue, Place of issue - No Expiry) */}
+              <div
+                className="absolute text-center"
+                style={{
+                  top: '61.9%',
+                  left: '33.16%',
+                  width: '33.67%',
+                  fontSize: '1.18cqw',
+                  lineHeight: '1.38',
+                  color: '#1f2937',
+                  fontFamily: "'Georgia', 'Times New Roman', serif",
+                }}
+              >
+                <div><strong>Grade:</strong> {data?.grade || 'Excellent'}</div>
+                <div><strong>Date of issue:</strong> {data?.date_of_issue}</div>
+                <div><strong>Place of issue:</strong> {(data?.place_of_issue || 'Jakarta').replace(/,\s*Indonesia$/i, '')}</div>
+              </div>
+
+              {/* Left QR Code */}
+              <div
+                className="absolute bg-white flex items-center justify-center p-[0.25cqw] overflow-hidden"
+                style={{
+                  top: '70.1%',
+                  left: '22.73%',
+                  width: '6.73%',
+                  aspectRatio: '1 / 1',
+                }}
+              >
+                <CertificateQrCode qrBase64={data?.qr_code_base64} urlKey={data?.serial_url_key} />
+              </div>
+
+              {/* Right QR Code */}
+              <div
+                className="absolute bg-white flex items-center justify-center p-[0.25cqw] overflow-hidden"
+                style={{
+                  top: '70.1%',
+                  left: '69.19%',
+                  width: '6.73%',
+                  aspectRatio: '1 / 1',
+                }}
+              >
+                <CertificateQrCode qrBase64={data?.qr_code_base64} urlKey={data?.serial_url_key} />
+              </div>
+            </>
+          ) : isFieldStudy ? (
             /* Field Study / Critical Thinking Front Layout */
             <>
               {/* Recipient Name */}
@@ -380,6 +468,9 @@ export function RenderedCertificateSheet({
                 {data?.serial_number}
               </div>
             </>
+          ) : isExecutive ? (
+            /* Executive back graphic already includes the full title and competency table */
+            null
           ) : (
             /* Standard Foundation & Specialization CBEc Back Title Block */
             <div

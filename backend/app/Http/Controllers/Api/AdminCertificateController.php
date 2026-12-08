@@ -198,7 +198,7 @@ class AdminCertificateController extends Controller
                 $cert = null;
             }
 
-            if (! $cert) {
+            if (!$cert) {
                 $cert = $this->sampleCertificate($request);
             }
         }
@@ -215,58 +215,12 @@ class AdminCertificateController extends Controller
             return $this->downloadCriticalThinking($cert, $request);
         }
 
-        $verificationUrl = config('app.tbe_base_url', 'https://theblueeconomist.org')
-            . "/certification/{$cert->serial_url_key}";
-
-        $qrSvg = QrCode::format('svg')->size(140)->generate($verificationUrl);
-        $qrImageBase64 = base64_encode($qrSvg);
-
-        $courseTitle = $cert->enrollment->course->title ?? '';
-        $levelName = $cert->enrollment->course->certificationLevel->name ?? '';
-        $levelCode = $cert->enrollment->course->certificationLevel->code ?? '';
-
-        $isFoundation = str_contains(strtolower($courseTitle), 'foundation')
-            || str_contains(strtolower($levelName), 'foundation')
-            || strtolower($levelCode) === 'fnd'
-            || strtolower($levelCode) === 'foundation';
-
-        $frontTemplateName = $isFoundation ? 'template_foundation.png' : 'template_CBEc.png';
-        $templatePath = file_exists(resource_path("images/{$frontTemplateName}"))
-            ? resource_path("images/{$frontTemplateName}")
-            : (file_exists(resource_path('images/template_CBEc.png'))
-                ? resource_path('images/template_CBEc.png')
-                : resource_path('images/cbectemplate.jpg'));
-        $templateBase64 = file_exists($templatePath)
-            ? base64_encode(file_get_contents($templatePath))
-            : null;
-
-        $courseSlug = $cert->enrollment->course->slug ?? '';
-        $specBackPath = resource_path("images/template_cbec_back_{$courseSlug}.png");
-        $hasCustomBackTemplate = false;
-
-        if (! $isFoundation && file_exists($specBackPath)) {
-            $templateBackPath = $specBackPath;
-            $hasCustomBackTemplate = true;
-        } else {
-            $templateBackPath = resource_path('images/template_back.png');
-        }
-
-        $templateBackBase64 = file_exists($templateBackPath)
-            ? base64_encode(file_get_contents($templateBackPath))
-            : null;
-
-        $pdf = Pdf::loadView('certificates.template', [
-            'certificate'           => $cert,
-            'user'                  => $cert->user,
-            'course'                => $cert->enrollment->course,
-            'level'                 => $cert->enrollment->course->certificationLevel,
-            'qrImageBase64'         => $qrImageBase64,
-            'templateBase64'        => $templateBase64,
-            'templateBackBase64'    => $templateBackBase64,
-            'hasCustomBackTemplate' => $hasCustomBackTemplate,
-        ])->setPaper('a4', 'landscape');
-
+        $pdf = $this->certService->renderCompetencePdf($cert);
         $filename = $this->certService->generateCertificateFileName($cert);
+
+        if ($request->query('stream') === '1') {
+            return $pdf->stream($filename);
+        }
 
         return $pdf->download($filename);
     }
@@ -432,20 +386,20 @@ class AdminCertificateController extends Controller
         $track = $request->query('track', 'foundation');
         $type = $request->query('type');
         $isFnd = ($track === 'foundation');
-        
+
         $specMap = [
             'blue-business-development' => ['title' => 'Blue Business Development', 'acronym' => 'CBEc. (BizDev.)', 'code' => 'BZD'],
-            'blue-carbon'               => ['title' => 'Blue Carbon',               'acronym' => 'CBEc. (Carb.)',    'code' => 'BCB'],
-            'blue-community-development'=> ['title' => 'Blue Community Development','acronym' => 'CBEc. (CommDev.)', 'code' => 'BCD'],
-            'blue-circular-economy'     => ['title' => 'Blue Circular Economy',     'acronym' => 'CBEc. (CirEc.)',   'code' => 'BCE'],
-            'blue-data-intelligence'    => ['title' => 'Blue Data Intelligence',    'acronym' => 'CBEc. (DataIntel.)','code' => 'BDI'],
-            'blue-energy'               => ['title' => 'Blue Energy',               'acronym' => 'CBEc. (Ener.)',    'code' => 'BEC'],
-            'blue-farming'              => ['title' => 'Blue Farming',              'acronym' => 'CBEc. (Farm.)',    'code' => 'BFM'],
-            'blue-finance'              => ['title' => 'Blue Finance',              'acronym' => 'CBEc. (Fin.)',     'code' => 'BFN'],
-            'blue-food'                 => ['title' => 'Blue Food',                 'acronym' => 'CBEc. (Food.)',    'code' => 'BFD'],
-            'blue-port'                 => ['title' => 'Blue Port',                 'acronym' => 'CBEc. (Port.)',    'code' => 'BPT'],
-            'blue-shipping'             => ['title' => 'Blue Shipping',             'acronym' => 'CBEc. (Ship.)',    'code' => 'BSP'],
-            'blue-tourism'              => ['title' => 'Blue Tourism',              'acronym' => 'CBEc. (Tour.)',    'code' => 'BTR'],
+            'blue-carbon' => ['title' => 'Blue Carbon', 'acronym' => 'CBEc. (Carb.)', 'code' => 'BCB'],
+            'blue-community-development' => ['title' => 'Blue Community Development', 'acronym' => 'CBEc. (CommDev.)', 'code' => 'BCD'],
+            'blue-circular-economy' => ['title' => 'Blue Circular Economy', 'acronym' => 'CBEc. (CirEc.)', 'code' => 'BCE'],
+            'blue-data-intelligence' => ['title' => 'Blue Data Intelligence', 'acronym' => 'CBEc. (DataIntel.)', 'code' => 'BDI'],
+            'blue-energy' => ['title' => 'Blue Energy', 'acronym' => 'CBEc. (Ener.)', 'code' => 'BEC'],
+            'blue-farming' => ['title' => 'Blue Farming', 'acronym' => 'CBEc. (Farm.)', 'code' => 'BFM'],
+            'blue-finance' => ['title' => 'Blue Finance', 'acronym' => 'CBEc. (Fin.)', 'code' => 'BFN'],
+            'blue-food' => ['title' => 'Blue Food', 'acronym' => 'CBEc. (Food.)', 'code' => 'BFD'],
+            'blue-port' => ['title' => 'Blue Port', 'acronym' => 'CBEc. (Port.)', 'code' => 'BPT'],
+            'blue-shipping' => ['title' => 'Blue Shipping', 'acronym' => 'CBEc. (Ship.)', 'code' => 'BSP'],
+            'blue-tourism' => ['title' => 'Blue Tourism', 'acronym' => 'CBEc. (Tour.)', 'code' => 'BTR'],
         ];
 
         if ($type === 'critical_thinking' || $type === 'field_study') {
@@ -462,6 +416,11 @@ class AdminCertificateController extends Controller
                 $levelCode = 'FND';
                 $levelName = 'Foundation Level';
                 $serialNumber = $request->query('serial', 'CBEC/ID/VI/20260001');
+            } elseif ($track === 'executive') {
+                $trackTitle = 'Certified Blue Economist (Executive) - CBEc (Exec.)';
+                $levelCode = 'EXE';
+                $levelName = 'Executive and Leaders';
+                $serialNumber = $request->query('serial', 'CBEC/EXEC/ID/VI/20260001');
             } else {
                 $spec = $specMap[$track] ?? [
                     'title' => ucwords(str_replace(['blue-', '-'], ['Blue ', ' '], $track)),
@@ -543,6 +502,13 @@ class AdminCertificateController extends Controller
             'ct_back_title' => ['top' => 14.5, 'left' => 0, 'font_size' => 16.0, 'label' => 'Field Study Belakang: Judul Kurikulum'],
             'ct_back_name' => ['top' => 25.5, 'left' => 19.0, 'font_size' => 11.0, 'label' => 'Field Study Belakang: Nama', 'prefix' => 'Name : '],
             'ct_back_reg_no' => ['top' => 30.8, 'left' => 19.0, 'font_size' => 11.0, 'label' => 'Field Study Belakang: No. Reg', 'prefix' => 'Registration Number : '],
+
+            // Executive template fields
+            'exec_serial_no' => ['top' => 10.8, 'right' => 11.0, 'width' => 110, 'font_size' => 10.0, 'label' => 'Executive: Nomor Seri'],
+            'exec_recipient_name' => ['top' => 65.5, 'left' => 0, 'font_size' => 28.0, 'label' => 'Executive: Nama Peserta'],
+            'exec_meta_block' => ['top' => 130.0, 'left' => 98.5, 'width' => 100, 'font_size' => 9.5, 'label' => 'Executive: Grade, Date & Place'],
+            'exec_qr_left' => ['top' => 147.2, 'left' => 67.5, 'size' => 20.0, 'label' => 'Executive: QR Kiri'],
+            'exec_qr_right' => ['top' => 147.2, 'left' => 205.5, 'size' => 20.0, 'label' => 'Executive: QR Kanan'],
         ];
     }
 
@@ -718,6 +684,16 @@ class AdminCertificateController extends Controller
             ? base64_encode(file_get_contents($fsBackPath))
             : null;
 
+        $execFrontPath = resource_path('images/template_executive_front.png');
+        $execFrontBase64 = file_exists($execFrontPath)
+            ? base64_encode(file_get_contents($execFrontPath))
+            : null;
+
+        $execBackPath = resource_path('images/template_executive_back.png');
+        $execBackBase64 = file_exists($execBackPath)
+            ? base64_encode(file_get_contents($execBackPath))
+            : null;
+
         $specBacks = [];
         $specFiles = glob(resource_path('images/template_cbec_back_*.png'));
         if ($specFiles) {
@@ -751,6 +727,8 @@ class AdminCertificateController extends Controller
                 'critical_thinking_back_base64' => $ctBackBase64,
                 'field_study_front_base64' => $fsFrontBase64,
                 'field_study_back_base64' => $fsBackBase64,
+                'executive_front_base64' => $execFrontBase64,
+                'executive_back_base64' => $execBackBase64,
                 'specialization_backs' => $specBacks,
                 'field_study_backs' => $fsBacks,
                 'width_mm' => 297,

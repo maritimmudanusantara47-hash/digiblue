@@ -126,7 +126,14 @@ fs_recipient_name: { top: 70.0, left: 0, font_size: 33.0, label: 'Nama Peserta (
   fs_date_issue: { top: 141.5, left: 0, font_size: 14.0, label: 'Tempat & Tanggal Terbit (Depan)' },
   fs_back_title: { top: 14.5, left: 0, font_size: 16.0, label: 'Judul Kurikulum (Belakang)' },
   fs_back_name: { top: 25.5, left: 19.0, font_size: 11.0, label: 'Nama Peserta (Belakang)', prefix: 'Name : ' },
-  fs_back_reg_no: { top: 30.8, left: 19.0, font_size: 11.0, label: 'Nomor Registrasi (Belakang)', prefix: 'Registration Number : ' }
+  fs_back_reg_no: { top: 30.8, left: 19.0, font_size: 11.0, label: 'Nomor Registrasi (Belakang)', prefix: 'Registration Number : ' },
+
+  // Executive Layout
+  exec_serial_no: { top: 10.8, right: 11.0, width: 110, font_size: 10.0, label: 'Executive: Nomor Seri' },
+  exec_recipient_name: { top: 65.5, left: 0, font_size: 28.0, label: 'Executive: Nama Peserta' },
+  exec_meta_block: { top: 130.0, left: 98.5, width: 100, font_size: 9.5, label: 'Executive: Grade, Date & Place' },
+  exec_qr_left: { top: 147.2, left: 67.5, size: 20.0, label: 'Executive: QR Kiri' },
+  exec_qr_right: { top: 147.2, left: 205.5, size: 20.0, label: 'Executive: QR Kanan' },
 };
 
 const CENTER_FIELDS = [
@@ -138,10 +145,11 @@ const CENTER_FIELDS = [
   'fs_course_title',
   'fs_date_participation',
   'fs_date_issue',
+  'exec_recipient_name',
 ];
 
 interface PresetItem {
-  type: 'specialization' | 'foundation' | 'critical_thinking' | 'field_study';
+  type: 'specialization' | 'foundation' | 'executive' | 'critical_thinking' | 'field_study';
   trackSlug?: string;
   name: string;
   serial: string;
@@ -401,6 +409,21 @@ const PRESETS: Record<string, PresetItem> = {
     dateIssue: 'Jakarta, 11 June 2026',
     regNo: 'CBETC001062026',
   },
+  executive: {
+    type: 'executive',
+    trackSlug: 'executive',
+    name: 'Mardiah',
+    serial: 'CBEC/EXEC/ID/VI/20260001',
+    ribbon: 'Certified Blue Economist (Executive) - CBEc (Exec.)',
+    level: 'Executive',
+    grade: 'Excellent',
+    date: 'June 07, 2026',
+    place: 'Jakarta',
+    courseTitle: 'Certified Blue Economist (Executive) - CBEc (Exec.)',
+    dateParticipation: '20 May – 07 June 2026',
+    dateIssue: 'Jakarta, 7 June 2026',
+    regNo: 'CBETCEXEC001062026',
+  },
   critical_thinking: {
     type: 'critical_thinking',
     name: 'Diana Supriati',
@@ -630,6 +653,14 @@ const FIELD_LIST_FS_BACK = [
   { key: 'fs_back_reg_no', label: 'Nomor Registrasi (Belakang)' },
 ];
 
+const FIELD_LIST_EXEC_FRONT = [
+  { key: 'exec_serial_no', label: 'Executive: Nomor Seri' },
+  { key: 'exec_recipient_name', label: 'Executive: Nama Peserta' },
+  { key: 'exec_meta_block', label: 'Executive: Grade, Date & Place' },
+  { key: 'exec_qr_left', label: 'Executive: QR Kiri' },
+  { key: 'exec_qr_right', label: 'Executive: QR Kanan' },
+];
+
 const FRONT_FIELDS = [
   'recipient_name',
   'ribbon_text',
@@ -642,6 +673,11 @@ const FRONT_FIELDS = [
   'fs_course_title',
   'fs_date_participation',
   'fs_date_issue',
+  'exec_serial_no',
+  'exec_recipient_name',
+  'exec_meta_block',
+  'exec_qr_left',
+  'exec_qr_right',
 ];
 
 const BACK_FIELDS = [
@@ -663,6 +699,8 @@ export default function CertificateTemplateAdminPage() {
   const [templateImgFsFront, setTemplateImgFsFront] = useState<string | null>(null);
   const [templateImgFsBack, setTemplateImgFsBack] = useState<string | null>(null);
   const [templateImgCtBack, setTemplateImgCtBack] = useState<string | null>(null);
+  const [templateImgExecFront, setTemplateImgExecFront] = useState<string | null>(null);
+  const [templateImgExecBack, setTemplateImgExecBack] = useState<string | null>(null);
   const [specBacks, setSpecBacks] = useState<Record<string, string>>({});
   const [fsBacks, setFsBacks] = useState<Record<string, string>>({});
   const [activeSide, setActiveSide] = useState<'front' | 'back'>('front');
@@ -799,7 +837,7 @@ export default function CertificateTemplateAdminPage() {
     }).catch(() => { });
 
     api.get('/admin/certificates/template/image').then(res => {
-      const { base64, mime_type, foundation_base64, back_base64, back_mime_type, field_study_front_base64, field_study_back_base64, critical_thinking_front_base64, critical_thinking_back_base64, specialization_backs, field_study_backs } = res.data.data;
+      const { base64, mime_type, foundation_base64, back_base64, back_mime_type, field_study_front_base64, field_study_back_base64, critical_thinking_front_base64, critical_thinking_back_base64, executive_front_base64, executive_back_base64, specialization_backs, field_study_backs } = res.data.data;
       if (base64) {
         const specUrl = `data:${mime_type || 'image/png'};base64,${base64}`;
         setTemplateImg(specUrl);
@@ -813,6 +851,8 @@ export default function CertificateTemplateAdminPage() {
       if (ctFront) setTemplateImgFsFront(`data:image/png;base64,${ctFront}`);
       if (field_study_back_base64) setTemplateImgFsBack(`data:image/png;base64,${field_study_back_base64}`);
       if (critical_thinking_back_base64) setTemplateImgCtBack(`data:image/png;base64,${critical_thinking_back_base64}`);
+      if (executive_front_base64) setTemplateImgExecFront(`data:image/png;base64,${executive_front_base64}`);
+      if (executive_back_base64) setTemplateImgExecBack(`data:image/png;base64,${executive_back_base64}`);
       if (specialization_backs) setSpecBacks(specialization_backs);
       if (field_study_backs) setFsBacks(field_study_backs);
     }).catch(() => { });
@@ -996,7 +1036,11 @@ const activeTrackKey = (sample.type === 'field_study' && sample.trackSlug) ? sam
               type="button"
               onClick={() => {
                 setActiveSide('front');
-                setSelectedKey((sample.type === 'critical_thinking' || sample.type === 'field_study') ? 'fs_recipient_name' : 'recipient_name');
+                setSelectedKey(
+                  (sample.type === 'critical_thinking' || sample.type === 'field_study')
+                    ? 'fs_recipient_name'
+                    : (sample.type === 'executive' ? 'exec_recipient_name' : 'recipient_name')
+                );
               }}
               className={`text-xs px-2 sm:px-2.5 py-1 rounded-md transition ${activeSide === 'front' ? 'bg-indigo-600 text-white font-semibold shadow-xs' : 'text-slate-400 hover:text-white'}`}
             >
@@ -1006,7 +1050,11 @@ const activeTrackKey = (sample.type === 'field_study' && sample.trackSlug) ? sam
               type="button"
               onClick={() => {
                 setActiveSide('back');
-                setSelectedKey((sample.type === 'critical_thinking' || sample.type === 'field_study') ? 'fs_back_name' : 'back_title');
+                setSelectedKey(
+                  (sample.type === 'critical_thinking' || sample.type === 'field_study')
+                    ? 'fs_back_name'
+                    : 'back_title'
+                );
               }}
               className={`text-xs px-2 sm:px-2.5 py-1 rounded-md transition ${activeSide === 'back' ? 'bg-indigo-600 text-white font-semibold shadow-xs' : 'text-slate-400 hover:text-white'}`}
             >
@@ -1033,6 +1081,15 @@ const activeTrackKey = (sample.type === 'field_study' && sample.trackSlug) ? sam
               className={`text-xs px-2 sm:px-2.5 py-1 rounded-md transition ${sample.type === 'foundation' ? 'bg-blue-600 text-white font-semibold' : 'text-slate-400 hover:text-white'}`}
             >
               Foundation
+            </button>
+            <button
+              onClick={() => {
+                setSample(PRESETS.executive);
+                setSelectedKey(activeSide === 'front' ? 'exec_recipient_name' : 'back_title');
+              }}
+              className={`text-xs px-2 sm:px-2.5 py-1 rounded-md transition ${sample.type === 'executive' ? 'bg-amber-600 text-white font-semibold' : 'text-slate-400 hover:text-white'}`}
+            >
+              Executive
             </button>
             <button
               onClick={() => {
@@ -1260,6 +1317,89 @@ style={{
                         style={{ top: mmToPx(layout.fs_date_issue?.top ?? 141.5), left: mmToPx(layout.fs_date_issue?.left ?? 0), right: mmToPx(-(layout.fs_date_issue?.left ?? 0)), textAlign: 'center', fontSize: `${(layout.fs_date_issue?.font_size ?? 14.0) * (SCALE / 3.4)}px`, fontWeight: 400, color: '#000000', fontFamily: "'Arial MT Pro', Arial, sans-serif", zIndex: 10 }}
                       >
                         <span className="px-2" style={{ backgroundColor: '#F8F8F8' }}>{sample.dateIssue || 'Jakarta, 11 June 2026'}</span>
+                      </div>
+                    </>
+                  ) : sample.type === 'executive' ? (
+                    <>
+                      {templateImgExecFront
+                        ? <img src={templateImgExecFront} alt="Template Executive Depan" className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+                        : <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm">Memuat template executive depan...</div>
+                      }
+
+                      {/* Executive Serial Number */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_serial_no'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_serial_no' ? 'ring-2 ring-blue-500 bg-blue-50/70 rounded' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{ top: mmToPx(layout.exec_serial_no?.top ?? 10.8), right: mmToPx(layout.exec_serial_no?.right ?? 11.0), width: mmToPx(layout.exec_serial_no?.width ?? 110), fontSize: `${(layout.exec_serial_no?.font_size ?? 10.0) * (SCALE / 3.4)}px`, fontFamily: "Arial, sans-serif", color: '#111827', textAlign: 'right', zIndex: 10 }}
+                      >
+                        Certificate Serial No. &nbsp;{sample.serial}
+                      </div>
+
+                      {/* Executive Recipient Name */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_recipient_name'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_recipient_name' ? 'ring-2 ring-blue-500 bg-amber-100/20 rounded' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{
+                          top: mmToPx(layout.exec_recipient_name?.top ?? 65.5),
+                          left: mmToPx(22 + (layout.exec_recipient_name?.left ?? 0)),
+                          right: mmToPx(22 - (layout.exec_recipient_name?.left ?? 0)),
+                          height: mmToPx(12.5),
+                          lineHeight: `${mmToPx(12.5)}px`,
+                          textAlign: 'center',
+                          fontSize: `${(((sample.name?.length ?? 0) > 42 ? Math.min(layout.exec_recipient_name?.font_size ?? 28.0, 20.5) : ((sample.name?.length ?? 0) > 32 ? Math.min(layout.exec_recipient_name?.font_size ?? 28.0, 23.5) : (layout.exec_recipient_name?.font_size ?? 28.0)))) * (SCALE / 3.4)}px`,
+                          fontStyle: 'italic',
+                          fontWeight: 400,
+                          color: '#b68635',
+                          fontFamily: "'Georgia', 'Times New Roman', serif",
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          zIndex: 10,
+                        }}
+                      >
+                        {sample.name}
+                      </div>
+
+                      {/* Executive Meta Block (No Expiry Date) */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_meta_block'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_meta_block' ? 'ring-2 ring-blue-500 bg-blue-50/50 rounded' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{
+                          top: mmToPx(layout.exec_meta_block?.top ?? 130.0),
+                          left: mmToPx(layout.exec_meta_block?.left ?? 98.5),
+                          width: mmToPx(layout.exec_meta_block?.width ?? 100),
+                          textAlign: 'center',
+                          fontSize: `${(layout.exec_meta_block?.font_size ?? 9.5) * (SCALE / 3.4)}px`,
+                          lineHeight: 1.38,
+                          color: '#1f2937',
+                          fontFamily: "'Georgia', 'Times New Roman', serif",
+                          zIndex: 10,
+                        }}
+                      >
+                        <div><strong>Grade:</strong> {sample.grade}</div>
+                        <div><strong>Date of issue:</strong> {sample.date}</div>
+                        <div><strong>Place of issue:</strong> {sample.place.replace(/,\s*Indonesia$/i, '')}</div>
+                      </div>
+
+                      {/* Executive QR Left */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_qr_left'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_qr_left' ? 'ring-2 ring-blue-500' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{ top: mmToPx(layout.exec_qr_left?.top ?? 147.2), left: mmToPx(layout.exec_qr_left?.left ?? 67.5), width: mmToPx(layout.exec_qr_left?.size ?? 20.0), height: mmToPx(layout.exec_qr_left?.size ?? 20.0), zIndex: 10 }}
+                      >
+                        <div className="w-full h-full p-0.5 bg-white flex items-center justify-center">
+                          <Ico.QR />
+                        </div>
+                      </div>
+
+                      {/* Executive QR Right */}
+                      <div
+                        onClick={() => { setSelectedKey('exec_qr_right'); setEditMode(true); setMobilePanelOpen(true); }}
+                        className={`absolute cursor-pointer transition-all ${editMode && selectedKey === 'exec_qr_right' ? 'ring-2 ring-blue-500' : editMode ? 'hover:ring-1 hover:ring-blue-300' : ''}`}
+                        style={{ top: mmToPx(layout.exec_qr_right?.top ?? 147.2), left: mmToPx(layout.exec_qr_right?.left ?? 205.5), width: mmToPx(layout.exec_qr_right?.size ?? 20.0), height: mmToPx(layout.exec_qr_right?.size ?? 20.0), zIndex: 10 }}
+                      >
+                        <div className="w-full h-full p-0.5 bg-white flex items-center justify-center">
+                          <Ico.QR />
+                        </div>
                       </div>
                     </>
                   ) : (
@@ -1509,6 +1649,13 @@ style={{
                           </>
                         );
                       })()}
+                    </>
+                  ) : sample.type === 'executive' ? (
+                    <>
+                      {templateImgExecBack
+                        ? <img src={templateImgExecBack} alt="Template Executive Belakang" className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+                        : <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm">Memuat template executive belakang...</div>
+                      }
                     </>
                   ) : (
                     <>
@@ -1896,7 +2043,9 @@ style={{
                 <div className="px-3 pb-3 space-y-1">
                   {((sample.type === 'critical_thinking' || sample.type === 'field_study')
                     ? (activeSide === 'front' ? FIELD_LIST_FS_FRONT : FIELD_LIST_FS_BACK)
-                    : (activeSide === 'front' ? FIELD_LIST_FRONT : FIELD_LIST_BACK)
+                    : (sample.type === 'executive'
+                        ? (activeSide === 'front' ? FIELD_LIST_EXEC_FRONT : [])
+                        : (activeSide === 'front' ? FIELD_LIST_FRONT : FIELD_LIST_BACK))
                   ).map(({ key, label }) => (
                     <button key={key} onClick={() => { setSelectedKey(key); setEditMode(true); }}
                       className={`w-full text-left flex items-center justify-between px-3 py-2 rounded-lg text-xs transition ${selectedKey === key ? 'bg-blue-600/25 text-blue-200 border border-blue-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}>
@@ -2254,27 +2403,31 @@ style={{
                       </div>
 
                       {/* Teks Ribbon */}
-                      <div>
-                        <label className="text-[11px] text-slate-500 block mb-1">Teks Ribbon</label>
-                        <input
-                          type="text"
-                          value={sample.ribbon}
-                          onChange={e => setSample({ ...sample, ribbon: e.target.value })}
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
-                        />
-                      </div>
-
-                      {/* Level & Grade */}
-                      <div className="grid grid-cols-2 gap-2">
+                      {sample.type !== 'executive' && (
                         <div>
-                          <label className="text-[11px] text-slate-500 block mb-1">Level</label>
+                          <label className="text-[11px] text-slate-500 block mb-1">Teks Ribbon</label>
                           <input
                             type="text"
-                            value={sample.level}
-                            onChange={e => setSample({ ...sample, level: e.target.value })}
+                            value={sample.ribbon}
+                            onChange={e => setSample({ ...sample, ribbon: e.target.value })}
                             className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
                           />
                         </div>
+                      )}
+
+                      {/* Level & Grade */}
+                      <div className={sample.type === 'executive' ? '' : 'grid grid-cols-2 gap-2'}>
+                        {sample.type !== 'executive' && (
+                          <div>
+                            <label className="text-[11px] text-slate-500 block mb-1">Level</label>
+                            <input
+                              type="text"
+                              value={sample.level}
+                              onChange={e => setSample({ ...sample, level: e.target.value })}
+                              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                            />
+                          </div>
+                        )}
                         <div>
                           <label className="text-[11px] text-slate-500 block mb-1">Grade</label>
                           <input
@@ -2287,7 +2440,7 @@ style={{
                       </div>
 
                       {/* Date of Issue & Date of Expiry */}
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className={sample.type === 'executive' ? '' : 'grid grid-cols-2 gap-2'}>
                         <div>
                           <div className="flex items-center justify-between mb-1">
                             <label className="text-[11px] text-slate-500">Date of Issue</label>
@@ -2296,7 +2449,8 @@ style={{
                               onClick={() => {
                                 const today = new Date();
                                 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-                                const todayDate = `${monthNames[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
+                                const dayStr = sample.type === 'executive' ? String(today.getDate()).padStart(2, '0') : String(today.getDate());
+                                const todayDate = `${monthNames[today.getMonth()]} ${dayStr}, ${today.getFullYear()}`;
                                 const newSerial = syncSerialWithDate(sample.serial, todayDate);
                                 setSample({ ...sample, date: todayDate, serial: newSerial, dateExpiry: computeExpiryDate(todayDate) });
                               }}
@@ -2317,27 +2471,29 @@ style={{
                             className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
                           />
                         </div>
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="text-[11px] text-slate-500">Date of Expiry</label>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSample({ ...sample, dateExpiry: computeExpiryDate(sample.date) });
-                              }}
-                              className="text-[10px] text-blue-400 hover:text-blue-300 font-medium transition cursor-pointer"
-                              title="Hitung otomatis (+3 tahun -1 hari)"
-                            >
-                              Auto
-                            </button>
+                        {sample.type !== 'executive' && (
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <label className="text-[11px] text-slate-500">Date of Expiry</label>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSample({ ...sample, dateExpiry: computeExpiryDate(sample.date) });
+                                }}
+                                className="text-[10px] text-blue-400 hover:text-blue-300 font-medium transition cursor-pointer"
+                                title="Hitung otomatis (+3 tahun -1 hari)"
+                              >
+                                Auto
+                              </button>
+                            </div>
+                            <input
+                              type="text"
+                              value={sample.dateExpiry ?? computeExpiryDate(sample.date)}
+                              onChange={e => setSample({ ...sample, dateExpiry: e.target.value })}
+                              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                            />
                           </div>
-                          <input
-                            type="text"
-                            value={sample.dateExpiry ?? computeExpiryDate(sample.date)}
-                            onChange={e => setSample({ ...sample, dateExpiry: e.target.value })}
-                            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
-                          />
-                        </div>
+                        )}
                       </div>
 
                       {/* Place of Issue */}

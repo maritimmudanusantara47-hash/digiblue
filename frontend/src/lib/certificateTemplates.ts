@@ -74,6 +74,13 @@ export function getCertificateTemplatesForCourse(
     rawSlug.includes('modular') ||
     levelName.toLowerCase().includes('single module');
 
+  const isExecutive =
+    rawCode === 'EXE' ||
+    rawCode === 'EXEC' ||
+    rawSlug.includes('executive') ||
+    levelName.toLowerCase().includes('executive') ||
+    rawTitle.toLowerCase().includes('executive');
+
   // Case 1: Standalone Field Study / Critical Thinking Program
   if (isFieldStudyOnly) {
     return [getCriticalThinkingTemplate(isEn)];
@@ -85,6 +92,11 @@ export function getCertificateTemplatesForCourse(
       getFoundationTemplate(isEn),
       getFieldStudyTemplate(isEn),
     ];
+  }
+
+  // Case 2.5: Executive and Leaders (CBEc Exec.)
+  if (isExecutive) {
+    return [getExecutiveTemplate(rawTitle, isEn)];
   }
 
   // Case 3: National Training Course
@@ -557,6 +569,76 @@ function getSpecializationTemplate(courseTitle: string, isEn: boolean, rawSlug =
   };
 }
 
+function getExecutiveTemplate(courseTitle: string, isEn: boolean): CertificateTemplate {
+  return {
+    id: 'exe_cbec',
+    levelCode: 'EXE',
+    badgeText: isEn ? 'Executive & Leaders' : 'Executive and Leaders',
+    badgeStyle: {
+      badge: 'bg-indigo-100 text-indigo-800 border-indigo-300',
+      border: 'border-indigo-600',
+      bg: 'bg-indigo-600',
+      text: 'text-indigo-800',
+    },
+    title: courseTitle || 'Certified Blue Economist (Executive) - CBEc (Exec.)',
+    subtitle: isEn
+      ? 'International Executive Blue Economy Certification'
+      : 'Sertifikasi Eksekutif Internasional Ekonomi Biru',
+    categoryLabel: isEn ? 'Executive Credential' : 'Sertifikat Eksekutif Resmi',
+    description: isEn
+      ? 'Prestigious international certification recognizing senior executives and leaders in blue economy governance, ESG leadership, and value innovation (CBEc Exec.).'
+      : 'Sertifikat kompetensi eksekutif internasional bergengsi bagi Senior Executives dan Leaders dalam tata kelola serta inovasi nilai ekonomi biru (CBEc Exec.).',
+    imageFront: '/images/certificates/template_executive_front.png',
+    imageBack: '/images/certificates/template_executive_back.png',
+    hasBack: true,
+    frontHighlights: isEn
+      ? [
+          'Executive recipient name in gold calligraphic styling',
+          'Official designation: Certified Blue Economist (Executive) - CBEc (Exec.)',
+          'Executive serial format: CBEC/EXEC/ID/...',
+          'Dual verification QR codes & association executive signatures',
+        ]
+      : [
+          'Nama lengkap penerima sertifikat eksekutif berdesain elegan',
+          'Gelar profesi non-akademik: Certified Blue Economist (Executive) - CBEc (Exec.)',
+          'Nomor seri registrasi khusus eksekutif (CBEC/EXEC/ID/...)',
+          'Dual QR Code verifikasi resmi & tanda tangan pimpinan asosiasi',
+        ],
+    backHighlights: isEn
+      ? [
+          '6 Executive Core Competency Units in Blue Economy Governance, ESG & Blue Ocean Innovation',
+          'Strategic fiduciary oversight & executive impact measurement curriculum',
+        ]
+      : [
+          '6 Unit Kompetensi Inti Eksekutif: Ocean Governance, ESG, Valuation, Board Governance & Value Innovation',
+          'Transkrip unit kompetensi kepemimpinan strategis ekonomi biru',
+        ],
+    credibilityPoints: [
+      {
+        icon: 'scan',
+        title: isEn ? 'Instant QR Verification' : 'Verifikasi QR Code Instan',
+        desc: isEn
+          ? 'Verifiable online by boards, regulators, and partners.'
+          : 'Dapat diverifikasi langsung secara online di direktori The Blue Economist.',
+      },
+      {
+        icon: 'shield-2-check',
+        title: isEn ? 'Executive Post-Nominal' : 'Gelar Eksekutif CBEc (Exec.)',
+        desc: isEn
+          ? 'Authorized to carry the CBEc (Exec.) professional designation.'
+          : 'Hak mencantumkan gelar CBEc (Exec.) pada profil eksekutif & dewan.',
+      },
+      {
+        icon: 'graduation-cap-1',
+        title: isEn ? 'Executive Governance Scope' : 'Standar Kepemimpinan Global',
+        desc: isEn
+          ? 'Focused on board-level blue economy governance & sustainable value creation.'
+          : 'Dirancang khusus untuk pengambil keputusan tingkat eksekutif & pimpinan.',
+      },
+    ],
+  };
+}
+
 function getNationalTemplate(courseTitle: string, isEn: boolean): CertificateTemplate {
   return {
     id: 'nat_cert',
@@ -682,6 +764,8 @@ export function generateCertificateDownloadFileName(
   let cleanCourse = 'Foundation';
   if (combined.includes('foundation')) {
     cleanCourse = 'Foundation';
+  } else if (combined.includes('executive') || combined.includes('exec.')) {
+    cleanCourse = 'Executive';
   } else {
     const specMap: Record<string, string> = {
       'blue-business-development': 'Blue-Business-Development',

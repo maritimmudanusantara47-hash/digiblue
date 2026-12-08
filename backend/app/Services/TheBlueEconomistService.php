@@ -33,7 +33,8 @@ class TheBlueEconomistService
         $course     = $enrollment ? $enrollment->course : null;
         $level      = $course ? $course->certificationLevel : null;
         $levelName  = $level ? $level->name : 'Foundation Level';
-        $isExecutive= ($level && $level->code === 'EXE');
+        $isExecutive= ($level && in_array(strtoupper($level->code ?? ''), ['EXE', 'EXEC'], true))
+            || str_contains(strtolower($course->title ?? ''), 'executive');
         $verificationUrl = "https://theblueeconomist.org/certification/{$certificate->serial_url_key}";
         
         $issueDateFormatted = Carbon::parse($certificate->date_of_issue)->translatedFormat('d F Y');
