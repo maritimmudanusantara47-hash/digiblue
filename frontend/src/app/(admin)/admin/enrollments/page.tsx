@@ -47,6 +47,29 @@ const statusLabel = (s: string, t: any) =>
 const typeLabel = (type: string | null, t: any) =>
   TYPE_OPTS(t).find(o => o.value === type)?.label ?? (type ?? '—');
 
+const LEVEL_BADGE: Record<string, string> = {
+  FND:  'bg-emerald-50 text-emerald-700 border-emerald-200',
+  SPEC: 'bg-sky-50 text-sky-800 border-sky-200',
+  EXE:  'bg-indigo-50 text-indigo-700 border-indigo-200',
+  NAT:  'bg-amber-50 text-amber-800 border-amber-200',
+  SGL:  'bg-purple-50 text-purple-700 border-purple-200',
+};
+
+function parseCourseDisplay(title?: string, levelCode?: string): { primary: string; subtitle?: string } {
+  if (!title) return { primary: '—' };
+  const match = title.match(/^Certified Blue Economist in\s+(.+?)(?:\s*[—-]\s*(CBEc\.?\s*\([^)]+\)))?$/i);
+  if (match) {
+    return {
+      primary: match[1].trim(),
+      subtitle: match[2]?.trim() || 'Certified Blue Economist',
+    };
+  }
+  return {
+    primary: title,
+    subtitle: levelCode === 'FND' ? 'Foundation Level' : undefined,
+  };
+}
+
 export default function AdminEnrollmentsPage() {
   const t = useTranslations('AdminEnrollments');
   const locale = useLocale();
@@ -333,11 +356,31 @@ export default function AdminEnrollmentsPage() {
                     <p className="font-semibold text-navy-dark text-sm">{en.user?.name ?? '—'}</p>
                     <p className="text-xs text-slate-400">{en.user?.email}</p>
                   </td>
-                  <td className="px-4 py-3 max-w-[180px]">
-                    <p className="font-medium text-sm text-navy-dark leading-snug line-clamp-2">
-                      {en.course?.title ?? '—'}
-                    </p>
-                    <span className="text-[10px] text-slate-400">{en.course?.certification_level?.code}</span>
+                  <td className="px-4 py-3 min-w-[220px] max-w-[300px]" title={en.course?.title ?? ''}>
+                    {(() => {
+                      const code = en.course?.certification_level?.code ?? '';
+                      const parsed = parseCourseDisplay(en.course?.title, code);
+                      const badgeCls = LEVEL_BADGE[code] ?? 'bg-slate-100 text-slate-600 border-slate-200';
+                      return (
+                        <div className="flex flex-col gap-1">
+                          <p className="font-semibold text-sm text-navy-dark leading-snug">
+                            {parsed.primary}
+                          </p>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {code && (
+                              <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${badgeCls}`}>
+                                {code}
+                              </span>
+                            )}
+                            {parsed.subtitle && (
+                              <span className="text-[11px] text-slate-500 font-medium truncate">
+                                {parsed.subtitle}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </td>
                   <td className="px-4 py-3">
                     {en.batch ? (
