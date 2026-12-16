@@ -1636,7 +1636,7 @@ export default function AdminCourseContentPage() {
                     <select
                       value={targetSectionId ?? ''}
                       onChange={(e) => setTargetSectionId(Number(e.target.value))}
-                      className="input w-full text-xs"
+                      className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50/50 text-slate-800 focus:outline-none focus:bg-white focus:border-navy focus:ring-2 focus:ring-navy/15 transition-all cursor-pointer"
                       required
                     >
                       {course.sections.map((sec) => (
@@ -1656,7 +1656,7 @@ export default function AdminCourseContentPage() {
                   <select
                     value={newContentType}
                     onChange={(e) => setNewContentType(e.target.value as Content['content_type'])}
-                    className="input w-full text-xs"
+                    className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50/50 text-slate-800 focus:outline-none focus:bg-white focus:border-navy focus:ring-2 focus:ring-navy/15 transition-all cursor-pointer"
                   >
                     <option value="pdf_module">Modul Dokumen / PDF (pdf_module)</option>
                     <option value="video_embed">Video Pembelajaran (video_embed)</option>
@@ -1678,7 +1678,7 @@ export default function AdminCourseContentPage() {
                     value={newContentTitle}
                     onChange={(e) => setNewContentTitle(e.target.value)}
                     placeholder="Contoh: Modul 4: Evaluasi Lapangan"
-                    className="input w-full text-xs"
+                    className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50/50 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-navy focus:ring-2 focus:ring-navy/15 transition-all"
                     required
                     autoFocus
                   />
@@ -1694,7 +1694,7 @@ export default function AdminCourseContentPage() {
                     onChange={(e) => setNewContentInstruction(e.target.value)}
                     rows={3}
                     placeholder="Instruksi pengerjaan atau deskripsi materi bagi peserta..."
-                    className="input w-full text-xs py-2 leading-relaxed"
+                    className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl bg-slate-50/50 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-navy focus:ring-2 focus:ring-navy/15 transition-all leading-relaxed resize-none"
                   />
                 </div>
 
@@ -1770,7 +1770,7 @@ export default function AdminCourseContentPage() {
                     value={newSectionTitle}
                     onChange={(e) => setNewSectionTitle(e.target.value)}
                     placeholder="Contoh: Bab 2: Praktikum & Ujian Lanjutan"
-                    className="input w-full text-xs"
+                    className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50/50 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-navy focus:ring-2 focus:ring-navy/15 transition-all"
                     required
                     autoFocus
                   />
