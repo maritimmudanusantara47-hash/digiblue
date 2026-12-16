@@ -1977,6 +1977,10 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
   onEnrollmentUpdate: (e: EnrollInfo) => void;
 }) {
   const [saving, setSaving] = useState(false);
+  const [showEvidenceForm, setShowEvidenceForm] = useState(false);
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [evidenceLink, setEvidenceLink] = useState('');
+  const [evidenceNote, setEvidenceNote] = useState('');
   const isConfirmed = enrollment.attended_field_trip;
   const hasSubmission = submission !== null;
 
@@ -1987,14 +1991,13 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
     (course as any)?.certification_level?.code === 'FND';
   const isSpecialization = !isFoundation;
 
-  const handleConfirm = async (attending: boolean) => {
+  const handleConfirmNotAttending = async () => {
     setSaving(true);
     try {
-      // Record confirmation via submission
       await api.post('/submissions', {
         enrollment_id: enrollmentId,
         content_id: content.id,
-        essay_text: attending ? 'attending' : 'not_attending',
+        essay_text: 'not_attending',
       });
       onDone({
         content_id: content.id,
@@ -2002,21 +2005,66 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
         assessor_feedback: null,
         graded_at: new Date().toISOString(),
         status: 'graded',
-        essay_text: attending ? 'attending' : 'not_attending',
+        essay_text: 'not_attending',
       });
 
-      // Also update enrollment attended_field_trip
       try {
         const res = await api.patch(`/enrollments/${enrollmentId}/confirm-field-study`, {
-          attending,
+          attending: false,
         });
         onEnrollmentUpdate({ ...enrollment, attended_field_trip: res.data.attended_field_trip });
-      } catch { /* silent — admin can update later */ }
+      } catch { /* silent */ }
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       if (!msg?.includes('sudah pernah')) {
         showError('Gagal!', msg ?? 'Gagal menyimpan konfirmasi.');
       }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSubmitEvidence = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!evidenceFile && !evidenceLink.trim()) {
+      showError('Bukti Diperlukan', 'Silakan unggah foto/dokumen bukti kegiatan atau masukkan tautan dokumentasi terlebih dahulu.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const fd = new FormData();
+      fd.append('enrollment_id', String(enrollmentId));
+      fd.append('content_id', String(content.id));
+      const noteText = evidenceNote.trim()
+        ? `attending\n\nCatatan Peserta:\n${evidenceNote.trim()}`
+        : 'attending';
+      fd.append('essay_text', noteText);
+      if (evidenceFile) fd.append('file', evidenceFile);
+      if (evidenceLink.trim()) fd.append('file_share_url', evidenceLink.trim());
+
+      const res = await api.post('/submissions', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const saved = res.data?.data;
+      onDone({
+        id: saved?.id,
+        content_id: content.id,
+        score: null,
+        assessor_feedback: null,
+        graded_at: null,
+        status: 'submitted',
+        essay_text: noteText,
+        file_share_url: saved?.file_share_url ?? (evidenceLink.trim() || null),
+      });
+      setShowEvidenceForm(false);
+      setEvidenceFile(null);
+      setEvidenceLink('');
+      setEvidenceNote('');
+      showSuccess('Bukti Terkirim!', 'Bukti kehadiran Field Study berhasil dikirim dan sedang menunggu verifikasi admin/asesor.');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      showError('Gagal Mengirim', msg ?? 'Gagal mengirim bukti kehadiran Field Study.');
     } finally {
       setSaving(false);
     }
@@ -2068,9 +2116,10 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
     );
   }
 
-  // Already submitted but not yet admin-confirmed
-  if (hasSubmission) {
-    const attending = submission.essay_text === 'attending';
+  // Already submitted but not yet admin-confirmed (unless user opened resubmit form)
+  if (hasSubmission && !showEvidenceForm) {
+    const attending = submission.essay_text?.startsWith('attending') ?? false;
+    const isRejected = attending && submission.score !== null && submission.score < 70;
     return (
       <div className="flex flex-col gap-5">
         {content.instruction_text && (
@@ -2078,29 +2127,55 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
             <MarkdownViewer content={content.instruction_text} />
           </div>
         )}
-        <div className={`rounded-2xl border-2 p-6 flex flex-col items-center gap-4 text-center ${attending ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}`}>
+        <div className={`rounded-2xl border-2 p-6 flex flex-col items-center gap-4 text-center ${
+          isRejected
+            ? 'bg-rose-50 border-rose-200'
+            : attending
+              ? 'bg-emerald-50 border-emerald-200'
+              : 'bg-slate-50 border-slate-200'
+        }`}>
           <div className="text-5xl">
-            <Icon name={attending ? (isSpecialization ? "water-drop-1" : "hand-stop") : "pen-to-square"} size={48} className={attending ? 'text-emerald-600' : 'text-slate-500'} />
+            <Icon
+              name={isRejected ? "xmark-circle" : attending ? (isSpecialization ? "water-drop-1" : "hand-stop") : "pen-to-square"}
+              size={48}
+              className={isRejected ? 'text-rose-600' : attending ? 'text-emerald-600' : 'text-slate-500'}
+            />
           </div>
           <div>
-            <h3 className={`text-lg font-extrabold ${attending ? 'text-emerald-700' : 'text-slate-600'}`}>
-              {attending
-                ? (isSpecialization ? 'Kamu memilih: Mengikuti Field Study Specialization' : 'Kamu memilih: Mengikuti Field Study')
-                : 'Kamu memilih: Tidak Mengikuti Field Study'}
+            <h3 className={`text-lg font-extrabold ${isRejected ? 'text-rose-700' : attending ? 'text-emerald-700' : 'text-slate-600'}`}>
+              {isRejected
+                ? 'Bukti Kehadiran Field Study Ditolak'
+                : attending
+                  ? (isSpecialization ? 'Bukti Kehadiran Field Study Specialization Terkirim' : 'Bukti Kehadiran Field Study Terkirim')
+                  : 'Kamu memilih: Tidak Mengikuti Field Study'}
             </h3>
-            <p className={`text-sm mt-1 ${attending ? 'text-emerald-600' : 'text-slate-500'}`}>
-              {attending
-                ? (isSpecialization
-                  ? 'Menunggu verifikasi kehadiran oleh admin di lokasi. Jika tuntas, kamu berhak atas 2 Sertifikat: CBEc Specialization + Field Study Specialization.'
-                  : 'Menunggu konfirmasi kehadiran dari admin.')
-                : (isSpecialization
-                  ? 'Kamu memilih untuk tidak mengikuti Field Study Specialization (hanya mendapatkan Sertifikat CBEc Specialization).'
-                  : 'Kamu perlu mengerjakan modul Critical Thinking sebagai pengganti Field Study.')}
+            <p className={`text-sm mt-1 ${isRejected ? 'text-rose-600' : attending ? 'text-emerald-600' : 'text-slate-500'}`}>
+              {isRejected
+                ? (submission.assessor_feedback || 'Bukti dokumentasi yang dikirim belum valid. Silakan kirim ulang bukti kehadiran yang jelas.')
+                : attending
+                  ? (isSpecialization
+                    ? 'Menunggu verifikasi bukti oleh admin/asesor. Jika disetujui, kamu berhak atas 2 Sertifikat: CBEc Specialization + Field Study Specialization.'
+                    : 'Menunggu verifikasi bukti dokumentasi dari admin/asesor.')
+                  : (isSpecialization
+                    ? 'Kamu memilih untuk tidak mengikuti Field Study Specialization (hanya mendapatkan Sertifikat CBEc Specialization).'
+                    : 'Kamu perlu mengerjakan modul Critical Thinking sebagai pengganti Field Study.')}
             </p>
           </div>
 
+          {attending && submission.file_share_url && (
+            <a
+              href={submission.file_share_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-navy hover:bg-slate-50 transition-colors shadow-2xs"
+            >
+              <Icon name="paperclip-1" size={14} className="text-sky-600" />
+              <span>Lihat Bukti Dokumentasi Terkirim</span>
+            </a>
+          )}
+
           {/* Rincian Sertifikat khusus Specialization */}
-          {isSpecialization && (
+          {isSpecialization && !isRejected && (
             <div className="bg-white/90 border border-slate-200 rounded-xl p-3.5 max-w-md w-full text-left text-xs space-y-1.5">
               <div className="font-bold text-slate-800 flex items-center gap-2">
                 <Icon name="shield-2-check" size={15} className={attending ? 'text-emerald-600' : 'text-navy'} />
@@ -2118,12 +2193,117 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
             </div>
           )}
 
-          {attending && (
+          {attending && !isRejected && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 text-amber-700 text-sm flex items-center gap-2">
-              <span className="animate-pulse"><Icon name="hourglass" size={18} /></span> Admin akan memverifikasi kehadiran kamu
+              <span className="animate-pulse"><Icon name="hourglass" size={18} /></span> Admin / Asesor akan memverifikasi bukti kehadiran kamu
             </div>
           )}
+
+          {isRejected && (
+            <button
+              type="button"
+              onClick={() => setShowEvidenceForm(true)}
+              className="btn btn-primary btn-sm mt-1"
+            >
+              <Icon name="upload-1" size={14} />
+              <span>Kirim Ulang Bukti Kehadiran</span>
+            </button>
+          )}
         </div>
+      </div>
+    );
+  }
+
+  // Form Upload Bukti Dokumentasi Field Study (ketika siswa memilih "Ya, Saya Mengikuti")
+  if (showEvidenceForm) {
+    return (
+      <div className="flex flex-col gap-5">
+        {content.instruction_text && (
+          <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 sm:p-6">
+            <MarkdownViewer content={content.instruction_text} />
+          </div>
+        )}
+
+        <form onSubmit={handleSubmitEvidence} className="card flex flex-col gap-5 p-6 sm:p-8 border-2 border-emerald-200">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full uppercase tracking-wider border border-emerald-200">
+                Verifikasi Kehadiran Field Study
+              </span>
+              <h3 className="text-lg sm:text-xl font-extrabold text-navy-dark mt-2.5">
+                Unggah Bukti Dokumentasi Kegiatan
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Lampirkan foto kegiatan/selfie di lokasi atau dokumen laporan Field Study untuk diverifikasi oleh admin/asesor.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowEvidenceForm(false)}
+              className="text-xs font-semibold text-slate-500 hover:text-navy px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 shrink-0 cursor-pointer"
+            >
+              Batal
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-bold text-navy-dark">
+              Upload Foto Kegiatan / Dokumen (JPG, PNG, WEBP, PDF — maks. 20MB)
+            </label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,.pdf,.doc,.docx"
+              onChange={(e) => setEvidenceFile(e.target.files?.[0] ?? null)}
+              className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-slate-200 rounded-xl p-2 bg-white"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-bold text-navy-dark">
+              Atau Tautan Bukti Dokumentasi <span className="text-slate-400 font-normal">(Google Drive / Cloud)</span>
+            </label>
+            <input
+              type="url"
+              value={evidenceLink}
+              onChange={(e) => setEvidenceLink(e.target.value)}
+              placeholder="https://drive.google.com/..."
+              className="form-input text-sm w-full"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-bold text-navy-dark">
+              Catatan / Refleksi Singkat Kegiatan <span className="text-slate-400 font-normal">(opsional)</span>
+            </label>
+            <textarea
+              rows={3}
+              value={evidenceNote}
+              onChange={(e) => setEvidenceNote(e.target.value)}
+              placeholder="Tuliskan tanggal, lokasi kegiatan, atau ringkasan singkat observasi lapangan..."
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-2xl focus:outline-none focus:border-navy focus:ring-1 focus:ring-navy transition-all bg-white text-slate-700 resize-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn btn-primary w-full sm:w-auto flex items-center justify-center gap-2"
+            >
+              {saving ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Mengirim Bukti...</span>
+                </>
+              ) : (
+                <>
+                  <Icon name="check-circle-1" size={16} />
+                  <span>Kirim Bukti Kehadiran</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       </div>
     );
   }
@@ -2151,7 +2331,7 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => handleConfirm(true)}
+              onClick={() => setShowEvidenceForm(true)}
               disabled={saving}
               className="group flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50 transition-all text-center cursor-pointer">
               <div className="w-14 h-14 rounded-full bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center text-3xl transition-colors">
@@ -2159,13 +2339,13 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
               </div>
               <div>
                 <p className="font-bold text-emerald-700">Ya, Saya Mengikuti</p>
-                <p className="text-xs text-slate-500 mt-1">Modul Critical Thinking akan terkunci</p>
+                <p className="text-xs text-slate-500 mt-1">Unggah bukti dokumentasi untuk diverifikasi</p>
               </div>
             </button>
 
             <button
               type="button"
-              onClick={() => handleConfirm(false)}
+              onClick={handleConfirmNotAttending}
               disabled={saving}
               className="group flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition-all text-center cursor-pointer">
               <div className="w-14 h-14 rounded-full bg-slate-100 group-hover:bg-slate-200 flex items-center justify-center text-3xl transition-colors">
@@ -2242,7 +2422,7 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
           {/* Yes: Attend Field Study */}
           <button
             type="button"
-            onClick={() => handleConfirm(true)}
+            onClick={() => setShowEvidenceForm(true)}
             disabled={saving}
             className="group flex flex-col items-center gap-3.5 p-6 rounded-2xl border-2 border-emerald-300 hover:border-emerald-500 hover:bg-emerald-50/70 hover:shadow-md transition-all text-center cursor-pointer relative"
           >
@@ -2255,7 +2435,7 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
             <div>
               <p className="font-extrabold text-base text-emerald-800">Ya, Saya Mengikuti</p>
               <p className="text-xs text-emerald-700 mt-1 leading-relaxed">
-                Mendapatkan Sertifikat CBEc + Field Study Specialization (1.5 ECTS) setelah diverifikasi admin.
+                Unggah bukti dokumentasi untuk mendapatkan Sertifikat CBEc + Field Study Specialization (1.5 ECTS).
               </p>
             </div>
           </button>
@@ -2263,7 +2443,7 @@ function FieldStudyTask({ content, course, enrollment, enrollmentId, submission,
           {/* No: Don't attend Field Study */}
           <button
             type="button"
-            onClick={() => handleConfirm(false)}
+            onClick={handleConfirmNotAttending}
             disabled={saving}
             className="group flex flex-col items-center gap-3.5 p-6 rounded-2xl border-2 border-slate-200 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md transition-all text-center cursor-pointer relative"
           >

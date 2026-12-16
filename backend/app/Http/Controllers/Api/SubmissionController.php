@@ -16,7 +16,11 @@ class SubmissionController extends Controller
     {
         $query = StudentSubmission::with(['user', 'content.section.course', 'gradedBy'])
             ->whereHas('content', function ($c) {
-                $c->whereIn('content_type', ['essay_task', 'oral_video_task', 'critical_thinking', 'mcq_quiz']);
+                $c->whereIn('content_type', ['essay_task', 'oral_video_task', 'critical_thinking', 'mcq_quiz', 'field_study']);
+            })
+            ->where(function ($q) {
+                $q->whereHas('content', fn($c) => $c->where('content_type', '!=', 'field_study'))
+                  ->orWhere('essay_text', '!=', 'not_attending');
             })
             ->orderByDesc('created_at');
 
@@ -61,7 +65,7 @@ class SubmissionController extends Controller
             'essay_text'     => 'nullable|string',
             'video_url'      => 'nullable|url',
             'file_share_url' => 'nullable|string|max:1000',
-            'file'           => 'nullable|file|mimes:pdf,docx,doc|max:20480',
+            'file'           => 'nullable|file|mimes:pdf,docx,doc,jpg,jpeg,png,webp|max:20480',
             // Frontend bisa pakai 'quiz_answers' atau 'mcq_answers'
             'quiz_answers'   => 'nullable|array',
             'mcq_answers'    => 'nullable|array',
@@ -115,8 +119,8 @@ class SubmissionController extends Controller
                     'data'    => $existing,
                 ], 409);
             }
-            // MCQ: boleh retry — hapus submission lama
-            if ($content->content_type === 'mcq_quiz') {
+            // MCQ & Field Study (jika ditolak/belum lulus): boleh retry — hapus submission lama
+            if ($content->content_type === 'mcq_quiz' || ($content->content_type === 'field_study' && $existing->score !== null && $existing->score < 70)) {
                 $existing->delete();
             } else {
                 return response()->json([
@@ -152,10 +156,23 @@ class SubmissionController extends Controller
             $mcqAnswersLog          = $quizAnswers;
         }
 
-        // Jika Field Study: konfirmasi kehadiran, auto-complete
+        // Jika Field Study:
+        // - not_attending: langsung selesai (siswa memilih tidak ikut)
+        // - attending: wajib melampirkan bukti dokumentasi (file/foto atau link) dan menunggu verifikasi admin/asesor
+        $isFieldStudyNotAttending = $content->content_type === 'field_study' && ($validated['essay_text'] ?? '') === 'not_attending';
         if ($content->content_type === 'field_study') {
-            $score  = 100;
-            $status = 'graded';
+            if ($isFieldStudyNotAttending) {
+                $score  = 100;
+                $status = 'graded';
+            } else {
+                if (!$request->hasFile('file') && empty($validated['file_share_url'])) {
+                    return response()->json([
+                        'message' => 'Silakan unggah bukti dokumentasi (foto/PDF) atau tautan dokumentasi Field Study terlebih dahulu.',
+                    ], 422);
+                }
+                $score  = null;
+                $status = 'submitted';
+            }
         }
 
         // Jika PDF Module / Video: peserta menandai telah selesai mempelajari materi
@@ -180,15 +197,16 @@ class SubmissionController extends Controller
             'correct_count'    => $correctCount,
             'score'            => $score,
             'status'           => $status,
-            'graded_at'        => in_array($content->content_type, ['pdf_module', 'video_embed', 'field_study']) ? now() : null,
+            'graded_at'        => (in_array($content->content_type, ['pdf_module', 'video_embed']) || $isFieldStudyNotAttending) ? now() : null,
         ]);
 
-        // Notifikasi ke Asesor & Admin jika tugas butuh penilaian (Esai, Video, Critical Thinking)
-        if (in_array($content->content_type, ['essay_task', 'oral_video_task', 'critical_thinking'])) {
+        // Notifikasi ke Asesor & Admin jika tugas butuh penilaian (Esai, Video, Critical Thinking, atau Bukti Field Study)
+        if (in_array($content->content_type, ['essay_task', 'oral_video_task', 'critical_thinking']) || ($content->content_type === 'field_study' && !$isFieldStudyNotAttending)) {
             try {
                 $taskTypeLabel = match ($content->content_type) {
                     'oral_video_task'   => 'Video Ujian Lisan',
                     'critical_thinking' => 'Tugas Berpikir Kritis',
+                    'field_study'       => 'Bukti Kehadiran Field Study',
                     default             => 'Tugas Esai',
                 };
                 $courseTitle = $content->section->course->title ?? 'Kursus';
@@ -213,7 +231,9 @@ class SubmissionController extends Controller
             'mcq_quiz'    => "Kuis selesai! Skor kamu: {$score}",
             'pdf_module'  => 'Modul berhasil ditandai selesai dipelajari!',
             'video_embed' => 'Video materi berhasil ditandai selesai ditonton!',
-            'field_study' => 'Kehadiran field study berhasil dikonfirmasi.',
+            'field_study' => $isFieldStudyNotAttending
+                ? 'Pilihan tidak mengikuti Field Study berhasil dicatat.'
+                : 'Bukti kehadiran Field Study berhasil dikirim. Menunggu verifikasi admin/asesor.',
             default       => 'Tugas berhasil dikumpulkan. Tunggu penilaian dari asesor.',
         };
 
@@ -317,6 +337,13 @@ class SubmissionController extends Controller
             ->where('course_id', $courseId)
             ->first();
         if ($enrollment) {
+            // Jika submission adalah bukti Field Study, sinkronkan status attended_field_trip sesuai hasil verifikasi (>= 70 disetujui)
+            if ($submission->content->content_type === 'field_study') {
+                $enrollment->update([
+                    'attended_field_trip' => (float) $validated['score'] >= 70,
+                ]);
+                $enrollment->refresh();
+            }
             app(\App\Services\CertificateService::class)->autoIssueCertificateIfEligible($enrollment);
         }
 

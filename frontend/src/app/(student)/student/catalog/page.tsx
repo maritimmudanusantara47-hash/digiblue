@@ -806,7 +806,7 @@ function CourseCard({
   const isSpec = code === "SPEC";
   const accessBlocked =
     isSpec &&
-    (enrollment?.status === "active" || enrollment?.status === "enrolled") &&
+    (enrollment?.status === "active" || enrollment?.status === "enrolled" || enrollment?.status === "in_progress") &&
     foundationCompleted === false;
 
   return (
@@ -911,7 +911,7 @@ function CourseCard({
           <Icon name="check-circle-1" size={16} className="mr-1.5" />
           {t("btn_completed")}
         </Link>
-      ) : (enrollment.status === "active" || enrollment.status === "enrolled") && accessBlocked ? (
+      ) : (enrollment.status === "active" || enrollment.status === "enrolled" || enrollment.status === "in_progress") && accessBlocked ? (
         <button
           disabled
           className="btn w-full text-sm font-semibold text-center bg-amber-50 text-amber-700 border border-amber-300 cursor-not-allowed"
@@ -919,7 +919,7 @@ function CourseCard({
           <Icon name="locked-1" size={16} className="mr-1.5" />
           {t("btn_finish_fnd")}
         </button>
-      ) : (enrollment.status === "active" || enrollment.status === "enrolled") ? (
+      ) : (enrollment.status === "active" || enrollment.status === "enrolled" || enrollment.status === "in_progress") ? (
         <Link
           href={`/student/courses/${course.slug}`}
           id={`learn-${course.id}`}

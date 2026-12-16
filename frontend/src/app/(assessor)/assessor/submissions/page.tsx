@@ -26,6 +26,7 @@ const TYPE_BADGE: Record<string, string> = {
   oral_video_task:   'bg-purple-100 text-purple-700 border-purple-300',
   mcq_quiz:          'bg-slate-100 text-slate-600 border-slate-300',
   critical_thinking: 'bg-indigo-100 text-indigo-700 border-indigo-300',
+  field_study:       'bg-emerald-100 text-emerald-700 border-emerald-300',
 };
 
 const getTypeLabel = (t: any) => ({
@@ -33,6 +34,7 @@ const getTypeLabel = (t: any) => ({
   oral_video_task:   <><Icon name="camera-movie-1" size={16} className="mr-1.5" />{t('lbl_video')}</>,
   mcq_quiz:          <><Icon name="clipboard" size={16} className="mr-1.5" />{t('lbl_mcq')}</>,
   critical_thinking: <><Icon name="bulb-2" size={16} className="mr-1.5" />Critical Thinking</>,
+  field_study:       <><Icon name="water-drop-1" size={16} className="mr-1.5" />Field Study</>,
 });
 
 const resolveFileUrl = (url: string) => {
@@ -388,6 +390,15 @@ function AssessorSubmissionsContent() {
                       <Icon name="paperclip-1" size={14} className="text-sky-600" />
                       <span>Berkas Dokumen Lampiran Jawaban</span>
                     </p>
+                    {/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(grading.file_share_url) && (
+                      <div className="mb-3 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                        <img
+                          src={resolveFileUrl(grading.file_share_url)}
+                          alt="Bukti Dokumentasi"
+                          className="w-full max-h-72 object-contain mx-auto"
+                        />
+                      </div>
+                    )}
                     <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 border border-sky-200">
@@ -459,6 +470,32 @@ function AssessorSubmissionsContent() {
                 )}
 
                 <form onSubmit={handleGrade} className="flex flex-col gap-4">
+                  {grading.content?.content_type === 'field_study' && (
+                    <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col gap-2">
+                      <p className="text-xs font-bold text-emerald-900">
+                        Verifikasi Cepat Kehadiran Field Study:
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setScore('100')}
+                          className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          ✓ Setujui Kehadiran (100)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setScore('0');
+                            if (!feedback) setFeedback('Bukti dokumentasi kehadiran Field Study belum valid / tidak sesuai.');
+                          }}
+                          className="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          ✕ Tolak Bukti (0)
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {(() => {
                     const maxScore = grading.content?.max_score && grading.content.max_score > 0 ? grading.content.max_score : 100;
                     return (

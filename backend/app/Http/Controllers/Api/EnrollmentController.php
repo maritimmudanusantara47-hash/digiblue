@@ -257,13 +257,28 @@ class EnrollmentController extends Controller
     {
         $enrollment = Enrollment::findOrFail($id);
 
+        $newAttended = ! $enrollment->attended_field_trip;
         $enrollment->update([
-            'attended_field_trip' => ! $enrollment->attended_field_trip,
+            'attended_field_trip' => $newAttended,
         ]);
 
-        $status = $enrollment->fresh()->attended_field_trip ? 'Hadir' : 'Tidak Hadir';
+        $status = $newAttended ? 'Hadir' : 'Tidak Hadir';
 
-        if ($enrollment->attended_field_trip) {
+        // Sinkronkan status submission field_study jika ada
+        \App\Models\StudentSubmission::where('user_id', $enrollment->user_id)
+            ->whereHas('content', function ($q) use ($enrollment) {
+                $q->where('content_type', 'field_study')
+                  ->whereHas('section', fn($s) => $s->where('course_id', $enrollment->course_id));
+            })
+            ->whereNull('score')
+            ->update([
+                'score'     => $newAttended ? 100 : 0,
+                'status'    => 'graded',
+                'graded_by' => request()->user()?->id,
+                'graded_at' => now(),
+            ]);
+
+        if ($newAttended) {
             app(\App\Services\CertificateService::class)->autoIssueCertificateIfEligible($enrollment);
         }
 
@@ -291,22 +306,19 @@ class EnrollmentController extends Controller
             'attending' => 'required|boolean', // true = hadir, false = tidak hadir
         ]);
 
-        // Hanya boleh set ke true jika admin belum mengkonfirmasi
-        // Student tidak bisa membatalkan konfirmasi admin
-        if (! $enrollment->attended_field_trip) {
+        // Student tidak bisa langsung mengaktifkan attended_field_trip = true tanpa verifikasi admin/asesor
+        // Hanya izinkan mencatat pilihan tidak hadir jika belum diverifikasi admin
+        if (! $enrollment->attended_field_trip && ! $validated['attending']) {
             $enrollment->update([
-                'attended_field_trip' => $validated['attending'],
+                'attended_field_trip' => false,
             ]);
-            if ($validated['attending']) {
-                app(\App\Services\CertificateService::class)->autoIssueCertificateIfEligible($enrollment);
-            }
         }
 
         return response()->json([
             'message'             => $validated['attending']
-                ? 'Kehadiran Field Study berhasil dicatat. Menunggu konfirmasi admin.'
+                ? 'Pengajuan kehadiran Field Study dicatat. Menunggu verifikasi admin/asesor.'
                 : 'Kamu memilih untuk tidak mengikuti Field Study.',
-            'attended_field_trip' => $enrollment->fresh()->attended_field_trip,
+            'attended_field_trip' => (bool) $enrollment->fresh()->attended_field_trip,
         ]);
     }
 

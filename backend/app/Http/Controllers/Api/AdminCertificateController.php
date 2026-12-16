@@ -146,7 +146,7 @@ class AdminCertificateController extends Controller
         $cert = Certificate::findOrFail($id);
 
         if ($cert->enrollment) {
-            $cert->enrollment->update(['status' => 'in_progress']);
+            $cert->enrollment->update(['status' => 'active']);
         }
 
         $cert->delete();
