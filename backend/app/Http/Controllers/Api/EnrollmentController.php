@@ -126,6 +126,9 @@ class EnrollmentController extends Controller
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
+        } elseif (!$request->boolean('include_cancelled')) {
+            // Sembunyikan pesanan yang dibatalkan secara default agar tidak membingungkan admin
+            $query->where('status', '!=', 'cancelled');
         }
 
         if ($request->filled('search')) {
@@ -146,7 +149,7 @@ class EnrollmentController extends Controller
             }
         }
 
-        $perPage     = min((int) $request->input('per_page', 20), 100);
+        $perPage     = min((int) $request->input('per_page', 20), 500);
         $enrollments = $query->paginate($perPage);
 
         return response()->json(['data' => $enrollments]);
