@@ -613,10 +613,10 @@ export default function AdminCourseContentPage() {
         <p className="text-slate-500 text-xs sm:text-sm mt-0.5">{t('desc_manage_course')}</p>
       </div>
 
-      <div className="flex-1 flex gap-6 min-h-0 overflow-hidden">
-        {/* Sidebar: Section & Content List (Natural height, stuck on left) */}
-        <aside className="w-72 lg:w-80 flex-shrink-0 self-start">
-          <div className="card p-0 overflow-hidden shadow-sm border border-slate-200 flex flex-col max-h-[75vh]">
+      <div className="flex-1 flex flex-col lg:flex-row gap-4 xl:gap-6 min-h-0 overflow-y-auto lg:overflow-hidden">
+        {/* Sidebar: Section & Content List */}
+        <aside className="w-full lg:w-64 xl:w-80 flex-shrink-0 lg:self-start">
+          <div className="card p-0 overflow-hidden shadow-sm border border-slate-200 flex flex-col max-h-72 lg:max-h-[75vh]">
             <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex-shrink-0 flex items-center justify-between">
               <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('title_content_list')}</p>
               <button
@@ -900,22 +900,22 @@ export default function AdminCourseContentPage() {
                       )}
 
                       {/* Form Upload PDF */}
-                      <div className="bg-white rounded-2xl p-4 border border-slate-200/80 flex flex-col gap-3">
+                      <div className="bg-white rounded-2xl p-4 border border-slate-200/80 flex flex-col gap-3 overflow-hidden">
                         <label className="text-xs font-bold text-navy-dark">
                           {selectedContent.file_path ? 'Ganti / Unggah Berkas PDF Baru:' : 'Pilih Berkas PDF dari Komputer:'}
                         </label>
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                        <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-3 min-w-0">
                           <input
                             type="file"
                             accept=".pdf"
                             onChange={e => setUploadFile(e.target.files?.[0] ?? null)}
-                            className="text-xs text-slate-600 flex-1 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-navy hover:file:bg-blue-100 cursor-pointer"
+                            className="w-full min-w-0 text-xs text-slate-600 flex-1 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-navy hover:file:bg-blue-100 cursor-pointer truncate"
                           />
                           <button
                             type="button"
                             onClick={handleUploadPDF}
                             disabled={!uploadFile || uploading}
-                            className="btn btn-primary btn-sm flex items-center justify-center gap-1.5"
+                            className="btn btn-primary btn-sm flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap w-full xl:w-auto"
                           >
                             {uploading ? (
                               t('btn_uploading')
@@ -936,7 +936,7 @@ export default function AdminCourseContentPage() {
 
                       {/* Petunjuk Belajar Singkat (Opsional) */}
                       <div className="pt-2 flex flex-col gap-2">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                           <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                             <Icon name="pencil-1" size={13} className="text-slate-400" />
                             Petunjuk Belajar / Sasaran Modul (Opsional):
