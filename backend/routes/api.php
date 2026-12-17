@@ -156,12 +156,14 @@ Route::prefix('v1')->group(function () {
             Route::patch('contents/{id}',                                   [AdminCourseController::class, 'updateContent']);     // Edit konten
             Route::delete('contents/{id}',                                  [AdminCourseController::class, 'destroyContent']);    // Hapus konten
 
-            // Quiz Question CRUD (untuk MCQ)
-            Route::get('contents/{id}/questions',         [AdminQuizController::class, 'index']);   // List soal
-            Route::post('contents/{id}/questions',        [AdminQuizController::class, 'store']);   // Tambah soal
-            Route::post('contents/{id}/questions/import', [AdminQuizController::class, 'import']);  // Import soal dari PDF/Text/JSON
-            Route::patch('questions/{id}',                [AdminQuizController::class, 'update']);  // Edit soal
-            Route::delete('questions/{id}',               [AdminQuizController::class, 'destroy']); // Hapus soal
+            // Quiz Question CRUD & Bank Soal (untuk MCQ)
+            Route::get('quiz-bank',                           [AdminQuizController::class, 'bank']);           // Bank soal lintas kursus
+            Route::get('contents/{id}/questions',             [AdminQuizController::class, 'index']);          // List soal
+            Route::post('contents/{id}/questions',            [AdminQuizController::class, 'store']);          // Tambah soal
+            Route::post('contents/{id}/questions/import',     [AdminQuizController::class, 'import']);         // Import soal dari PDF/Text/JSON
+            Route::post('contents/{id}/questions/import-bank',[AdminQuizController::class, 'importFromBank']); // Salin soal dari Bank Soal
+            Route::patch('questions/{id}',                    [AdminQuizController::class, 'update']);         // Edit soal
+            Route::delete('questions/{id}',                   [AdminQuizController::class, 'destroy']);        // Hapus soal
 
 
             // Module Notes (Admin: lihat semua catatan siswa)

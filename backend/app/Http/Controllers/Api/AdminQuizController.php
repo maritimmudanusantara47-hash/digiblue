@@ -3,14 +3,123 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\CourseContent;
 use App\Models\QuizQuestion;
 use App\Models\QuizOption;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AdminQuizController extends Controller
 {
+    /** Bank Soal: List semua soal MCQ yang ada di sistem (bisa difilter per kursus & kata kunci) */
+    public function bank(Request $request): JsonResponse
+    {
+        $query = QuizQuestion::with(['options', 'content.section.course:id,title'])
+            ->latest('id');
+
+        if ($request->filled('exclude_content_id')) {
+            $query->where('content_id', '!=', (int) $request->exclude_content_id);
+        }
+
+        if ($request->filled('course_id')) {
+            $courseId = (int) $request->course_id;
+            $query->whereHas('content.section', fn($q) => $q->where('course_id', $courseId));
+        }
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where('question_text', 'like', "%{$search}%");
+        }
+
+        // Ambil daftar kursus yang memiliki soal MCQ untuk filter dropdown
+        $courses = Course::whereHas('sections.contents.quizQuestions')
+            ->select('id', 'title')
+            ->orderBy('order_index')
+            ->get();
+
+        $questions = $query->limit(250)->get()->map(function ($q) {
+            return [
+                'id'            => $q->id,
+                'content_id'    => $q->content_id,
+                'question_text' => $q->question_text,
+                'weight_score'  => $q->weight_score,
+                'course_id'     => $q->content?->section?->course_id,
+                'course_title'  => $q->content?->section?->course?->title ?? 'Lainnya',
+                'content_title' => $q->content?->title ?? 'Kuis MCQ',
+                'options'       => $q->options,
+            ];
+        });
+
+        return response()->json([
+            'data' => [
+                'questions' => $questions,
+                'courses'   => $courses,
+            ],
+        ]);
+    }
+
+    /** Salin soal terpilih dari Bank Soal ke sebuah modul MCQ */
+    public function importFromBank(Request $request, int $id): JsonResponse
+    {
+        $targetContent = CourseContent::findOrFail($id);
+
+        $validated = $request->validate([
+            'question_ids'        => 'required|array|min:1',
+            'question_ids.*'      => 'integer|exists:quiz_questions,id',
+            'auto_balance_weight' => 'nullable|boolean',
+        ]);
+
+        $sourceQuestions = QuizQuestion::with('options')
+            ->whereIn('id', $validated['question_ids'])
+            ->get();
+
+        if ($sourceQuestions->isEmpty()) {
+            return response()->json(['message' => 'Tidak ada soal valid yang dipilih.'], 422);
+        }
+
+        $created = DB::transaction(function () use ($targetContent, $sourceQuestions, $validated) {
+            $newQuestions = [];
+            foreach ($sourceQuestions as $src) {
+                $newQ = QuizQuestion::create([
+                    'content_id'    => $targetContent->id,
+                    'question_text' => $src->question_text,
+                    'weight_score'  => $src->weight_score ?? 10,
+                ]);
+                foreach ($src->options as $opt) {
+                    QuizOption::create([
+                        'question_id' => $newQ->id,
+                        'option_text' => $opt->option_text,
+                        'is_correct'  => (bool) $opt->is_correct,
+                    ]);
+                }
+                $newQuestions[] = $newQ->load('options');
+            }
+
+            if (!empty($validated['auto_balance_weight'])) {
+                $all = QuizQuestion::where('content_id', $targetContent->id)->orderBy('id')->get();
+                $count = $all->count();
+                if ($count > 0) {
+                    $baseWeight = intdiv(100, $count);
+                    $remainder  = 100 % $count;
+                    foreach ($all as $idx => $q) {
+                        $q->update(['weight_score' => $baseWeight + ($idx < $remainder ? 1 : 0)]);
+                    }
+                }
+            }
+
+            return $newQuestions;
+        });
+
+        $importedCount = count($created);
+
+        return response()->json([
+            'message' => "{$importedCount} soal berhasil disalin dari Bank Soal.",
+            'data'    => $created,
+        ], 201);
+    }
+
     /** List semua soal untuk sebuah content MCQ */
     public function index(int $id): JsonResponse
     {

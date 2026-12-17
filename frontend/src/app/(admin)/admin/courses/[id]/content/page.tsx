@@ -566,6 +566,16 @@ export default function AdminCourseContentPage() {
     }
     setSavingContent(true);
     try {
+      // Jika ada berkas PDF baru yang dipilih, unggah terlebih dahulu sebelum menyimpan metadata modul
+      if (uploadFile && selectedContent.content_type === 'pdf_module') {
+        const formData = new FormData();
+        formData.append('file', uploadFile);
+        await api.post(`/admin/contents/${selectedContent.id}/upload`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        setUploadFile(null);
+      }
+
       const res = await api.patch(`/admin/contents/${selectedContent.id}`, {
         title: editTitle.trim(),
         instruction_text: editInstruction || null,
@@ -904,61 +914,84 @@ export default function AdminCourseContentPage() {
                         </div>
                       )}
 
-                      {/* Form Upload PDF (Auto-Upload saat File Dipilih) */}
+                      {/* Form Upload PDF (Disimpan bersamaan lewat tombol Simpan Perubahan) */}
                       <div className="bg-white rounded-2xl p-4 border border-slate-200/80 flex flex-col gap-3">
                         <label className="text-xs font-bold text-navy-dark">
-                          {selectedContent.file_path ? 'Ganti Berkas PDF:' : 'Unggah Berkas PDF Modul:'}
+                          {selectedContent.file_path ? 'Ganti Berkas PDF:' : 'Pilih Berkas PDF Modul:'}
                         </label>
 
-                        <label className={`border-2 border-dashed rounded-2xl p-5 flex flex-col items-center justify-center gap-2 transition-all text-center group ${
-                          uploading
-                            ? 'border-blue-300 bg-blue-50/40 cursor-wait'
-                            : 'border-slate-200 hover:border-navy/40 cursor-pointer bg-slate-50/60 hover:bg-blue-50/30'
-                        }`}>
-                          <input
-                            type="file"
-                            accept=".pdf"
-                            disabled={uploading}
-                            onChange={e => {
-                              const file = e.target.files?.[0];
-                              e.target.value = '';
-                              if (file) {
-                                handleUploadPDF(file);
-                              }
-                            }}
-                            className="hidden"
-                          />
-                          {uploading ? (
-                            <>
-                              <div className="w-11 h-11 rounded-2xl bg-blue-100 text-navy flex items-center justify-center">
-                                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
-                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                                </svg>
+                        {!uploadFile ? (
+                          <label className="border-2 border-dashed border-slate-200 hover:border-navy/40 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 cursor-pointer bg-slate-50/60 hover:bg-blue-50/30 transition-all text-center group">
+                            <input
+                              type="file"
+                              accept=".pdf"
+                              onChange={e => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (file) setUploadFile(file);
+                              }}
+                              className="hidden"
+                            />
+                            <div className="w-11 h-11 rounded-2xl bg-blue-50 group-hover:bg-blue-100 text-navy flex items-center justify-center transition-colors">
+                              <Icon name="cloud-upload" size={22} />
+                            </div>
+                            <div>
+                              <p className="text-xs font-bold text-navy-dark">
+                                {selectedContent.file_path
+                                  ? 'Klik di sini untuk mengganti berkas PDF'
+                                  : 'Klik di sini untuk memilih berkas PDF'}
+                              </p>
+                              <p className="text-[11px] text-slate-400 mt-0.5">
+                                Format .pdf &bull; Berkas akan diunggah saat Anda klik &ldquo;Simpan Perubahan&rdquo;
+                              </p>
+                            </div>
+                          </label>
+                        ) : (
+                          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 flex flex-col gap-2.5">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                  <Icon name="file-multiple" size={18} />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-navy-dark break-all" title={uploadFile.name}>
+                                    {uploadFile.name}
+                                  </p>
+                                  <p className="text-[11px] text-emerald-700 font-medium mt-0.5">
+                                    {(uploadFile.size / 1024 / 1024).toFixed(2)} MB &bull; Siap disimpan
+                                  </p>
+                                </div>
                               </div>
-                              <div>
-                                <p className="text-xs font-bold text-navy-dark">Mengunggah berkas PDF...</p>
-                                <p className="text-[11px] text-slate-500 mt-0.5">Mohon tunggu sebentar</p>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <label className="btn btn-secondary btn-sm text-xs cursor-pointer whitespace-nowrap">
+                                  <input
+                                    type="file"
+                                    accept=".pdf"
+                                    onChange={e => {
+                                      const file = e.target.files?.[0];
+                                      e.target.value = '';
+                                      if (file) setUploadFile(file);
+                                    }}
+                                    className="hidden"
+                                  />
+                                  Ganti File
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => setUploadFile(null)}
+                                  className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                  title="Batalkan pilihan file"
+                                  aria-label="Batalkan pilihan file"
+                                >
+                                  <Icon name="xmark" size={14} />
+                                </button>
                               </div>
-                            </>
-                          ) : (
-                            <>
-                              <div className="w-11 h-11 rounded-2xl bg-blue-50 group-hover:bg-blue-100 text-navy flex items-center justify-center transition-colors">
-                                <Icon name="cloud-upload" size={22} />
-                              </div>
-                              <div>
-                                <p className="text-xs font-bold text-navy-dark">
-                                  {selectedContent.file_path
-                                    ? 'Klik untuk mengganti berkas PDF'
-                                    : 'Klik di sini untuk memilih & mengunggah PDF'}
-                                </p>
-                                <p className="text-[11px] text-slate-400 mt-0.5">
-                                  Format .pdf &bull; Otomatis tersimpan begitu file dipilih
-                                </p>
-                              </div>
-                            </>
-                          )}
-                        </label>
+                            </div>
+                            <p className="text-[11px] text-emerald-800 bg-emerald-100/70 px-3 py-1.5 rounded-lg font-medium">
+                              Klik tombol <strong>Simpan Perubahan</strong> di bawah untuk mengunggah PDF ini beserta pengaturan modul.
+                            </p>
+                          </div>
+                        )}
                       </div>
 
                       {/* Petunjuk Belajar Singkat (Opsional) */}
@@ -2026,35 +2059,53 @@ function QuizManager({
 }) {
   const t = useTranslations('AdminCourseContentPage');
   const [showImport, setShowImport] = useState(false);
+  const [showBank, setShowBank] = useState(false);
   const totalWeight = questions.reduce((sum, q) => sum + (q.weight_score || 0), 0);
 
   return (
     <div className="flex flex-col gap-5">
       {/* Header */}
       <div className="card">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
           <div>
             <h3 className="font-bold text-navy-dark text-lg"><Icon name="pen-to-square" size={16} className="mr-1.5" />{t('title_mcq_manager')}</h3>
-            <div className="flex items-center gap-3 text-xs text-slate-500 mt-1">
-              <span>{questions.length} {t('lbl_questions_registered')}</span>
+            <div className="flex items-center gap-2.5 text-xs text-slate-500 mt-1.5 flex-wrap">
+              <span className="whitespace-nowrap">{questions.length} {t('lbl_questions_registered')}</span>
               <span>•</span>
-              <span className={`font-bold px-2 py-0.5 rounded-full ${totalWeight === 100 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
-                {t('lbl_total_weight')} {totalWeight}/100 {t('lbl_points')} {totalWeight === 100 ? <Icon name="check-circle-1" size={16} /> : <Icon name="info" size={16} />}
+              <span className={`inline-flex items-center gap-1 whitespace-nowrap font-bold px-2.5 py-0.5 rounded-full ${totalWeight === 100 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                {t('lbl_total_weight')} {totalWeight}/100 {t('lbl_points')} {totalWeight === 100 ? <Icon name="check-circle-1" size={14} /> : <Icon name="info" size={14} />}
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2 flex-wrap w-full xl:w-auto">
+            <button type="button" onClick={() => setShowBank(true)}
+              className="btn btn-secondary btn-sm flex items-center gap-1.5 flex-1 sm:flex-none justify-center border-indigo-200 text-indigo-700 hover:bg-indigo-50 whitespace-nowrap">
+              <Icon name="books-2" size={16} />
+              <span>Bank Soal</span>
+            </button>
             <button type="button" onClick={() => setShowImport(true)}
-              className="btn btn-secondary btn-sm flex items-center gap-1.5 flex-1 sm:flex-none justify-center">
-              <span><Icon name="download-1" size={18} /></span> {t('btn_import_questions')}
+              className="btn btn-secondary btn-sm flex items-center gap-1.5 flex-1 sm:flex-none justify-center whitespace-nowrap">
+              <span><Icon name="download-1" size={16} /></span> {t('btn_import_questions')}
             </button>
             <button type="button" onClick={() => { setShowAdd(true); setEditingQ(null); }}
-              className="btn btn-primary btn-sm flex items-center gap-1.5 flex-1 sm:flex-none justify-center">
-              <span><Icon name="plus" size={18} /></span> {t('btn_add_quiz')}
+              className="btn btn-primary btn-sm flex items-center gap-1.5 flex-1 sm:flex-none justify-center whitespace-nowrap">
+              <span><Icon name="plus" size={16} /></span> {t('btn_add_quiz')}
             </button>
           </div>
         </div>
       </div>
+
+      {/* Bank Soal Modal */}
+      {showBank && (
+        <QuestionBankModal
+          contentId={contentId}
+          onClose={() => setShowBank(false)}
+          onSuccess={() => {
+            setShowBank(false);
+            onRefresh();
+          }}
+        />
+      )}
 
       {/* Import Modal */}
       {showImport && (
@@ -2082,9 +2133,19 @@ function QuizManager({
       {loading ? (
         <div className="card text-center py-10 text-slate-400">{t('msg_loading_quiz')}</div>
       ) : questions.length === 0 ? (
-        <div className="card text-center py-16 text-slate-400">
+        <div className="card text-center py-14 text-slate-400">
           <div className="text-5xl mb-3"><Icon name="envelope-1" size={48} /></div>
-          <p>{t('empty_questions')}</p>
+          <p className="text-sm">{t('empty_questions')}</p>
+          <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowBank(true)}
+              className="btn btn-secondary btn-sm text-xs border-indigo-200 text-indigo-700 hover:bg-indigo-50 inline-flex items-center gap-1.5"
+            >
+              <Icon name="books-2" size={15} />
+              <span>Ambil dari Bank Soal</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
@@ -2496,6 +2557,289 @@ function ImportQuestionsModal({
         </form>
       </div>
     </div>
+    </ModalPortal>
+  );
+}
+
+// ─── Question Bank Modal (Reuse Soal Lintas Kursus) ──────────────────────────
+interface BankQuestionItem {
+  id: number;
+  content_id: number;
+  question_text: string;
+  weight_score: number;
+  course_id: number | null;
+  course_title: string;
+  content_title: string;
+  options: { id: number; option_text: string; is_correct: boolean }[];
+}
+
+function QuestionBankModal({
+  contentId,
+  onClose,
+  onSuccess,
+}: {
+  contentId: number;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const [bankQuestions, setBankQuestions] = useState<BankQuestionItem[]>([]);
+  const [courses, setCourses] = useState<{ id: number; title: string }[]>([]);
+  const [courseId, setCourseId] = useState('');
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [autoBalance, setAutoBalance] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  const fetchBank = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ exclude_content_id: String(contentId) });
+      if (courseId) params.set('course_id', courseId);
+      if (search.trim()) params.set('search', search.trim());
+      const res = await api.get(`/admin/quiz-bank?${params.toString()}`);
+      const d = res.data?.data;
+      setBankQuestions(d?.questions ?? []);
+      if (d?.courses && d.courses.length > 0) {
+        setCourses(d.courses);
+      }
+    } catch {
+      setBankQuestions([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [contentId, courseId, search]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchBank();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [fetchBank]);
+
+  const toggleSelect = (qid: number) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(qid)) next.delete(qid);
+      else next.add(qid);
+      return next;
+    });
+  };
+
+  const allVisibleSelected = bankQuestions.length > 0 && bankQuestions.every(q => selectedIds.has(q.id));
+  const toggleSelectAllVisible = () => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        bankQuestions.forEach(q => next.delete(q.id));
+      } else {
+        bankQuestions.forEach(q => next.add(q.id));
+      }
+      return next;
+    });
+  };
+
+  const handleImportSelected = async () => {
+    if (selectedIds.size === 0) {
+      showWarning('Pilih Soal', 'Silakan centang minimal 1 soal dari Bank Soal.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await api.post(`/admin/contents/${contentId}/questions/import-bank`, {
+        question_ids: Array.from(selectedIds),
+        auto_balance_weight: autoBalance,
+      });
+      showSuccess('Berhasil!', res.data?.message ?? `${selectedIds.size} soal berhasil disalin.`);
+      onSuccess();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      showError('Gagal Menyalin', msg ?? 'Gagal menyalin soal dari Bank Soal.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-fadeup border border-slate-100">
+          {/* Header */}
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl border border-indigo-100 bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
+                <Icon name="books-2" size={20} />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-[#00162d] leading-tight">
+                  Ambil Soal dari Bank Soal
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Pakai ulang soal dari kursus lain tanpa mengetik ulang
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer p-1"
+              aria-label="Tutup"
+            >
+              <Icon name="xmark" size={16} />
+            </button>
+          </div>
+
+          {/* Filters */}
+          <div className="px-6 py-3.5 bg-slate-50/70 border-b border-slate-100 flex flex-col sm:flex-row gap-2.5 shrink-0">
+            <div className="relative flex-1">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                <Icon name="search-1" size={14} />
+              </span>
+              <input
+                type="text"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Cari isi pertanyaan..."
+                className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-navy"
+              />
+            </div>
+            <select
+              value={courseId}
+              onChange={e => setCourseId(e.target.value)}
+              className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:border-navy sm:max-w-[260px]"
+            >
+              <option value="">Semua Sumber Kursus</option>
+              {courses.map(c => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+            {bankQuestions.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleSelectAllVisible}
+                className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-navy shrink-0 cursor-pointer"
+              >
+                {allVisibleSelected ? 'Batal Pilih Semua' : `Pilih Semua (${bankQuestions.length})`}
+              </button>
+            )}
+          </div>
+
+          {/* Questions List */}
+          <div className="flex-1 overflow-y-auto p-5 space-y-3">
+            {loading ? (
+              <div className="py-16 text-center text-slate-400 text-xs flex items-center justify-center gap-2">
+                <svg className="animate-spin h-4 w-4 text-navy" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                </svg>
+                <span>Memuat Bank Soal...</span>
+              </div>
+            ) : bankQuestions.length === 0 ? (
+              <div className="py-16 text-center text-slate-400 text-xs">
+                Tidak ada soal yang ditemukan untuk filter ini.
+              </div>
+            ) : (
+              bankQuestions.map(q => {
+                const checked = selectedIds.has(q.id);
+                return (
+                  <label
+                    key={q.id}
+                    className={`block p-4 rounded-2xl border transition-all cursor-pointer ${
+                      checked
+                        ? 'border-indigo-500 bg-indigo-50/40 ring-1 ring-indigo-400/30'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSelect(q.id)}
+                        className="mt-1 h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                            {q.course_title}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-semibold">
+                            Bobot: {q.weight_score} poin
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm font-semibold text-navy-dark leading-snug mb-2">
+                          {q.question_text}
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {q.options?.map(opt => (
+                            <div
+                              key={opt.id}
+                              className={`text-[11px] px-2.5 py-1 rounded-lg border flex items-center gap-1.5 ${
+                                opt.is_correct
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold'
+                                  : 'bg-slate-50 border-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {opt.is_correct && <Icon name="check-circle-1" size={12} className="text-emerald-600 shrink-0" />}
+                              <span className="truncate">{opt.option_text}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </label>
+                );
+              })
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={autoBalance}
+                onChange={e => setAutoBalance(e.target.checked)}
+                className="rounded text-navy focus:ring-navy h-4 w-4"
+              />
+              <span>Sesuaikan bobot semua soal otomatis agar total = 100</span>
+            </label>
+
+            <div className="flex items-center gap-2 justify-end">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={submitting}
+                className="btn btn-secondary btn-sm text-xs"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleImportSelected}
+                disabled={submitting || selectedIds.size === 0}
+                className="btn btn-primary btn-sm text-xs flex items-center gap-1.5"
+              >
+                {submitting ? (
+                  <>
+                    <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                    <span>Menyalin...</span>
+                  </>
+                ) : (
+                  <>
+                    <Icon name="check-circle-1" size={14} />
+                    <span>Salin {selectedIds.size > 0 ? `${selectedIds.size} ` : ''}Soal Terpilih</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </ModalPortal>
   );
 }
