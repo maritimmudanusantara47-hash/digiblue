@@ -1658,13 +1658,13 @@ export default function AdminCourseContentPage() {
                     onChange={(e) => setNewContentType(e.target.value as Content['content_type'])}
                     className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50/50 text-slate-800 focus:outline-none focus:bg-white focus:border-navy focus:ring-2 focus:ring-navy/15 transition-all cursor-pointer"
                   >
-                    <option value="pdf_module">Modul Dokumen / PDF (pdf_module)</option>
-                    <option value="video_embed">Video Pembelajaran (video_embed)</option>
-                    <option value="mcq_quiz">Kuis Pilihan Ganda (mcq_quiz)</option>
-                    <option value="essay_task">Tugas Esai Studi Kasus (essay_task)</option>
-                    <option value="oral_video_task">Ujian Video Oral (oral_video_task)</option>
-                    <option value="critical_thinking">Ujian Critical Thinking (critical_thinking)</option>
-                    <option value="field_study">Training Course / Field Study (field_study)</option>
+                    <option value="pdf_module">Modul Dokumen / PDF</option>
+                    <option value="video_embed">Video Pembelajaran</option>
+                    <option value="mcq_quiz">Kuis Pilihan Ganda</option>
+                    <option value="essay_task">Tugas Esai Studi Kasus</option>
+                    <option value="oral_video_task">Ujian Video Oral</option>
+                    <option value="critical_thinking">Ujian Critical Thinking</option>
+                    <option value="field_study">Training Course / Field Study</option>
                   </select>
                 </div>
 
