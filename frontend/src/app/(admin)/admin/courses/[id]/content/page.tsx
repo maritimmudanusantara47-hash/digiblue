@@ -434,15 +434,20 @@ export default function AdminCourseContentPage() {
     }
   };
 
-  const handleUploadPDF = async () => {
-    if (!uploadFile || !selectedContent) return;
+  const handleUploadPDF = async (fileParam?: File | null) => {
+    const targetFile = fileParam ?? uploadFile;
+    if (!targetFile || !selectedContent) return;
     setUploading(true);
     const formData = new FormData();
-    formData.append('file', uploadFile);
+    formData.append('file', targetFile);
     try {
-      await api.post(`/admin/contents/${selectedContent.id}/upload`, formData, {
+      const res = await api.post(`/admin/contents/${selectedContent.id}/upload`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
+      const newPath = res.data?.data?.file_path ?? res.data?.file_path;
+      if (newPath) {
+        setSelectedContent(prev => prev ? { ...prev, file_path: newPath } : null);
+      }
       showSuccess('Berhasil!', t('succ_upload_pdf'));
       setUploadFile(null);
       fetchCourse();
@@ -899,81 +904,61 @@ export default function AdminCourseContentPage() {
                         </div>
                       )}
 
-                      {/* Form Upload PDF (Single Clear Action) */}
+                      {/* Form Upload PDF (Auto-Upload saat File Dipilih) */}
                       <div className="bg-white rounded-2xl p-4 border border-slate-200/80 flex flex-col gap-3">
                         <label className="text-xs font-bold text-navy-dark">
-                          {selectedContent.file_path ? 'Ganti / Unggah Berkas PDF Baru:' : 'Unggah Berkas PDF Modul:'}
+                          {selectedContent.file_path ? 'Ganti Berkas PDF:' : 'Unggah Berkas PDF Modul:'}
                         </label>
 
-                        {!uploadFile ? (
-                          <label className="border-2 border-dashed border-slate-200 hover:border-navy/40 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 cursor-pointer bg-slate-50/60 hover:bg-blue-50/30 transition-all text-center group">
-                            <input
-                              type="file"
-                              accept=".pdf"
-                              onChange={e => setUploadFile(e.target.files?.[0] ?? null)}
-                              className="hidden"
-                            />
-                            <div className="w-11 h-11 rounded-2xl bg-blue-50 group-hover:bg-blue-100 text-navy flex items-center justify-center transition-colors">
-                              <Icon name="cloud-upload" size={22} />
-                            </div>
-                            <div>
-                              <p className="text-xs font-bold text-navy-dark">
-                                Klik di sini untuk memilih berkas PDF
-                              </p>
-                              <p className="text-[11px] text-slate-400 mt-0.5">
-                                Format yang didukung: .pdf (Slide Materi)
-                              </p>
-                            </div>
-                          </label>
-                        ) : (
-                          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                                <Icon name="file-multiple" size={18} />
+                        <label className={`border-2 border-dashed rounded-2xl p-5 flex flex-col items-center justify-center gap-2 transition-all text-center group ${
+                          uploading
+                            ? 'border-blue-300 bg-blue-50/40 cursor-wait'
+                            : 'border-slate-200 hover:border-navy/40 cursor-pointer bg-slate-50/60 hover:bg-blue-50/30'
+                        }`}>
+                          <input
+                            type="file"
+                            accept=".pdf"
+                            disabled={uploading}
+                            onChange={e => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) {
+                                handleUploadPDF(file);
+                              }
+                            }}
+                            className="hidden"
+                          />
+                          {uploading ? (
+                            <>
+                              <div className="w-11 h-11 rounded-2xl bg-blue-100 text-navy flex items-center justify-center">
+                                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
+                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                                </svg>
                               </div>
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold text-navy-dark truncate" title={uploadFile.name}>
-                                  {uploadFile.name}
+                              <div>
+                                <p className="text-xs font-bold text-navy-dark">Mengunggah berkas PDF...</p>
+                                <p className="text-[11px] text-slate-500 mt-0.5">Mohon tunggu sebentar</p>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="w-11 h-11 rounded-2xl bg-blue-50 group-hover:bg-blue-100 text-navy flex items-center justify-center transition-colors">
+                                <Icon name="cloud-upload" size={22} />
+                              </div>
+                              <div>
+                                <p className="text-xs font-bold text-navy-dark">
+                                  {selectedContent.file_path
+                                    ? 'Klik untuk mengganti berkas PDF'
+                                    : 'Klik di sini untuk memilih & mengunggah PDF'}
                                 </p>
-                                <p className="text-[11px] text-emerald-700 font-medium">
-                                  {(uploadFile.size / 1024 / 1024).toFixed(2)} MB &bull; Siap diunggah
+                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                  Format .pdf &bull; Otomatis tersimpan begitu file dipilih
                                 </p>
                               </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <label className="btn btn-secondary btn-sm text-xs cursor-pointer">
-                                <input
-                                  type="file"
-                                  accept=".pdf"
-                                  onChange={e => setUploadFile(e.target.files?.[0] ?? null)}
-                                  className="hidden"
-                                />
-                                Ganti File
-                              </label>
-                              <button
-                                type="button"
-                                onClick={handleUploadPDF}
-                                disabled={uploading}
-                                className="btn btn-primary btn-sm flex items-center justify-center gap-1.5 whitespace-nowrap"
-                              >
-                                {uploading ? (
-                                  <>
-                                    <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
-                                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                                    </svg>
-                                    <span>{t('btn_uploading')}</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Icon name="upload-1" size={15} />
-                                    <span>Upload PDF Sekarang</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                        )}
+                            </>
+                          )}
+                        </label>
                       </div>
 
                       {/* Petunjuk Belajar Singkat (Opsional) */}
