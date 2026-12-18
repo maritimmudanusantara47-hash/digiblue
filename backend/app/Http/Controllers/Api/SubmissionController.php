@@ -16,7 +16,7 @@ class SubmissionController extends Controller
     {
         $query = StudentSubmission::with(['user', 'content.section.course', 'gradedBy'])
             ->whereHas('content', function ($c) {
-                $c->whereIn('content_type', ['essay_task', 'oral_video_task', 'critical_thinking', 'mcq_quiz', 'field_study']);
+                $c->whereIn('content_type', ['essay_task', 'oral_video_task', 'critical_thinking', 'mcq_quiz', 'field_study', 'essay_presentation']);
             })
             ->where(function ($q) {
                 $q->whereHas('content', fn($c) => $c->where('content_type', '!=', 'field_study'))
@@ -65,7 +65,7 @@ class SubmissionController extends Controller
             'essay_text'     => 'nullable|string',
             'video_url'      => 'nullable|url',
             'file_share_url' => 'nullable|string|max:1000',
-            'file'           => 'nullable|file|mimes:pdf,docx,doc,jpg,jpeg,png,webp|max:20480',
+            'file'           => 'nullable|file|mimes:pdf,docx,doc,ppt,pptx,jpg,jpeg,png,webp|max:20480',
             // Frontend bisa pakai 'quiz_answers' atau 'mcq_answers'
             'quiz_answers'   => 'nullable|array',
             'mcq_answers'    => 'nullable|array',
@@ -200,14 +200,15 @@ class SubmissionController extends Controller
             'graded_at'        => (in_array($content->content_type, ['pdf_module', 'video_embed']) || $isFieldStudyNotAttending) ? now() : null,
         ]);
 
-        // Notifikasi ke Asesor & Admin jika tugas butuh penilaian (Esai, Video, Critical Thinking, atau Bukti Field Study)
-        if (in_array($content->content_type, ['essay_task', 'oral_video_task', 'critical_thinking']) || ($content->content_type === 'field_study' && !$isFieldStudyNotAttending)) {
+        // Notifikasi ke Asesor & Admin jika tugas butuh penilaian (Esai, Video, Critical Thinking, Essay Presentation, atau Bukti Field Study)
+        if (in_array($content->content_type, ['essay_task', 'oral_video_task', 'critical_thinking', 'essay_presentation']) || ($content->content_type === 'field_study' && !$isFieldStudyNotAttending)) {
             try {
                 $taskTypeLabel = match ($content->content_type) {
-                    'oral_video_task'   => 'Video Ujian Lisan',
-                    'critical_thinking' => 'Tugas Berpikir Kritis',
-                    'field_study'       => 'Bukti Kehadiran Field Study',
-                    default             => 'Tugas Esai',
+                    'oral_video_task'    => 'Video Ujian Lisan',
+                    'critical_thinking'  => 'Tugas Berpikir Kritis',
+                    'essay_presentation' => 'Essay Presentation',
+                    'field_study'        => 'Bukti Kehadiran Field Study',
+                    default              => 'Tugas Esai',
                 };
                 $courseTitle = $content->section->course->title ?? 'Kursus';
                 $notifService = app(\App\Services\NotificationService::class);

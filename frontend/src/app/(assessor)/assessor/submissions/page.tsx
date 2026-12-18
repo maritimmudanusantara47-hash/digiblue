@@ -25,16 +25,18 @@ const TYPE_BADGE: Record<string, string> = {
   essay_task:        'bg-blue-100 text-blue-700 border-blue-300',
   oral_video_task:   'bg-purple-100 text-purple-700 border-purple-300',
   mcq_quiz:          'bg-slate-100 text-slate-600 border-slate-300',
-  critical_thinking: 'bg-indigo-100 text-indigo-700 border-indigo-300',
-  field_study:       'bg-emerald-100 text-emerald-700 border-emerald-300',
+  critical_thinking:  'bg-indigo-100 text-indigo-700 border-indigo-300',
+  essay_presentation: 'bg-indigo-100 text-indigo-700 border-indigo-300',
+  field_study:        'bg-emerald-100 text-emerald-700 border-emerald-300',
 };
 
 const getTypeLabel = (t: any) => ({
-  essay_task:        <><Icon name="pen-to-square" size={16} className="mr-1.5" />{t('lbl_essay')}</>,
-  oral_video_task:   <><Icon name="camera-movie-1" size={16} className="mr-1.5" />{t('lbl_video')}</>,
-  mcq_quiz:          <><Icon name="clipboard" size={16} className="mr-1.5" />{t('lbl_mcq')}</>,
-  critical_thinking: <><Icon name="bulb-2" size={16} className="mr-1.5" />Critical Thinking</>,
-  field_study:       <><Icon name="water-drop-1" size={16} className="mr-1.5" />Field Study</>,
+  essay_task:         <><Icon name="pen-to-square" size={16} className="mr-1.5" />{t('lbl_essay')}</>,
+  oral_video_task:    <><Icon name="camera-movie-1" size={16} className="mr-1.5" />{t('lbl_video')}</>,
+  mcq_quiz:           <><Icon name="clipboard" size={16} className="mr-1.5" />{t('lbl_mcq')}</>,
+  critical_thinking:  <><Icon name="bulb-2" size={16} className="mr-1.5" />Critical Thinking</>,
+  essay_presentation: <><Icon name="pen-to-square" size={16} className="mr-1.5" />Essay Presentation</>,
+  field_study:        <><Icon name="water-drop-1" size={16} className="mr-1.5" />Field Study</>,
 });
 
 const resolveFileUrl = (url: string) => {

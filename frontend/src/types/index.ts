@@ -108,6 +108,7 @@ export type ContentType =
   | 'mcq_quiz'
   | 'essay_task'
   | 'oral_video_task'
+  | 'essay_presentation'
   | 'critical_thinking'
   | 'field_study';
 

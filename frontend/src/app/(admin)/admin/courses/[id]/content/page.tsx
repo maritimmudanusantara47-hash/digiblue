@@ -66,6 +66,7 @@ const TYPE_META: Record<string, { icon: string; label: string; color: string }> 
   oral_video_task: { icon: 'camera-movie-1', label: 'Oral Video Exam', color: 'rose' },
   critical_thinking: { icon: 'bulb-2', label: 'Critical Thinking Exam', color: 'indigo' },
   field_study: { icon: 'water-drop-1', label: 'Training Course (Field Study)', color: 'emerald' },
+  essay_presentation: { icon: 'pen-to-square', label: 'Essay Presentation', color: 'indigo' },
 };
 
 export default function AdminCourseContentPage() {
@@ -80,6 +81,16 @@ export default function AdminCourseContentPage() {
 
   // Content being managed
   const [selectedContent, setSelectedContent] = useState<Content | null>(null);
+  const [collapsedSections, setCollapsedSections] = useState<Set<number>>(new Set());
+
+  const toggleSectionCollapse = (sectionId: number) => {
+    setCollapsedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(sectionId)) next.delete(sectionId);
+      else next.add(sectionId);
+      return next;
+    });
+  };
 
   // PDF Upload & Preview
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -645,24 +656,41 @@ export default function AdminCourseContentPage() {
               </button>
             </div>
             <div className="overflow-y-auto flex-1 overscroll-contain divide-y divide-slate-100" style={{ scrollbarWidth: 'thin' }}>
-              {course.sections.map(section => (
+              {course.sections.map(section => {
+                const isCollapsed = collapsedSections.has(section.id);
+                return (
                 <div key={section.id}>
-                  <div className="px-3.5 py-2 bg-slate-100/90 backdrop-blur-xs border-b border-slate-200/70 sticky top-0 z-10 flex items-center justify-between">
-                    <p className="text-[10px] font-bold text-slate-600 uppercase tracking-wider truncate flex-1" title={section.title}>
-                      {section.title}
-                    </p>
+                  <div className="px-3 py-2 bg-slate-100/95 backdrop-blur-xs border-b border-slate-200/70 sticky top-0 z-10 flex items-center justify-between gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleSectionCollapse(section.id)}
+                      className="flex items-center gap-1.5 flex-1 min-w-0 text-left group cursor-pointer"
+                      title={isCollapsed ? `Buka bab ${section.title}` : `Tutup bab ${section.title}`}
+                    >
+                      <Icon
+                        name={isCollapsed ? 'chevron-right' : 'chevron-down'}
+                        size={13}
+                        className="text-slate-500 group-hover:text-navy shrink-0 transition-transform"
+                      />
+                      <p className="text-[10px] font-bold text-slate-600 group-hover:text-navy-dark uppercase tracking-wider truncate flex-1" title={section.title}>
+                        {section.title}
+                      </p>
+                      <span className="text-[10px] font-semibold text-slate-500 bg-white/80 border border-slate-200/80 px-1.5 py-0.5 rounded-md shrink-0">
+                        {section.contents.length}
+                      </span>
+                    </button>
                     {course.sections.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleDeleteSection(section.id, section.title)}
-                        className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
+                        className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors shrink-0"
                         title={`Hapus bab ${section.title}`}
                       >
                         <Icon name="trash" size={13} />
                       </button>
                     )}
                   </div>
-                  {section.contents.map(content => {
+                  {!isCollapsed && section.contents.map(content => {
                     const meta = TYPE_META[content.content_type] ?? { icon: 'flag-1', label: content.content_type };
                     const isSelected = selectedContent?.id === content.id;
                     return (
@@ -706,7 +734,8 @@ export default function AdminCourseContentPage() {
                     );
                   })}
                 </div>
-              ))}
+                );
+              })}
             </div>
             {/* Bottom button for Add Section */}
             <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex-shrink-0">
@@ -1314,6 +1343,8 @@ export default function AdminCourseContentPage() {
                             ? 'Petunjuk Pengerjaan & Naskah Soal Oral Exam (Format Markdown)'
                             : selectedContent.content_type === 'critical_thinking'
                             ? 'Naskah Soal & Panduan Critical Thinking (Format Markdown)'
+                            : selectedContent.content_type === 'essay_presentation'
+                            ? 'Petunjuk Pengerjaan Essay Presentation (Format Markdown)'
                             : selectedContent.content_type === 'essay_task'
                             ? t('lbl_essay_prompt')
                             : t('lbl_instruction_text')}
@@ -1323,6 +1354,8 @@ export default function AdminCourseContentPage() {
                             ? 'Teks ini tampil sebagai petunjuk pengerjaan dan ringkasan studi kasus bagi peserta.'
                             : selectedContent.content_type === 'critical_thinking'
                             ? 'Teks ini memuat rincian studi kasus paus pilot di Rote 2026 dan 15 butir pertanyaan analitis (Bagian A–E) bagi peserta.'
+                            : selectedContent.content_type === 'essay_presentation'
+                            ? 'Teks ini tampil sebagai petunjuk pengerjaan untuk peserta. Di sisi peserta akan tersedia form pengumpulan file, link, dan catatan.'
                             : t('desc_instruction_text')}
                         </p>
                       </div>
@@ -1725,6 +1758,7 @@ export default function AdminCourseContentPage() {
                     <option value="oral_video_task">Ujian Video Oral</option>
                     <option value="critical_thinking">Ujian Critical Thinking</option>
                     <option value="field_study">Training Course / Field Study</option>
+                    <option value="essay_presentation">Essay Presentation</option>
                   </select>
                 </div>
 

@@ -39,7 +39,7 @@ interface ContentAttachment {
 
 interface Content {
   id: number;
-  content_type: 'pdf_module' | 'video_embed' | 'mcq_quiz' | 'essay_task' | 'oral_video_task' | 'critical_thinking' | 'field_study';
+  content_type: 'pdf_module' | 'video_embed' | 'mcq_quiz' | 'essay_task' | 'oral_video_task' | 'critical_thinking' | 'field_study' | 'essay_presentation';
   title: string;
   file_path: string | null;
   attachments?: ContentAttachment[] | null;
@@ -111,6 +111,7 @@ const CONTENT_META: Record<string, { icon: string; label: string; color: string;
   oral_video_task: { icon: 'camera-movie-1', label: 'Oral Video Exam', color: 'rose', badge: 'bg-rose-100 text-rose-700' },
   critical_thinking: { icon: 'bulb-2', label: 'Critical Thinking Exam', color: 'indigo', badge: 'bg-indigo-100 text-indigo-700' },
   field_study: { icon: 'water-drop-1', label: 'Training Course (Field Study)', color: 'emerald', badge: 'bg-emerald-100 text-emerald-700' },
+  essay_presentation: { icon: 'pen-to-square', label: 'Essay Presentation', color: 'indigo', badge: 'bg-indigo-100 text-indigo-700' },
 };
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
@@ -125,6 +126,16 @@ export default function StudentCoursePage() {
   const [error, setError] = useState('');
   const [isEmailUnverified, setIsEmailUnverified] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [collapsedSections, setCollapsedSections] = useState<Set<number>>(new Set());
+
+  const toggleSectionCollapse = (sectionId: number) => {
+    setCollapsedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(sectionId)) next.delete(sectionId);
+      else next.add(sectionId);
+      return next;
+    });
+  };
   const [resendingEmail, setResendingEmail] = useState(false);
   const [resendStatus, setResendStatus] = useState<{ message: string; dev_url?: string | null; success: boolean } | null>(null);
 
@@ -492,12 +503,36 @@ export default function StudentCoursePage() {
 
           {/* Content Nav */}
           <nav className="pt-2 pb-24 lg:pb-20">
-            {data.sections.map(section => (
-              <div key={section.id} className="mb-2">
-                <div className="px-4 pt-3 pb-1">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{section.title}</p>
-                </div>
-                {section.contents.map(content => {
+            {data.sections.map(section => {
+              const isCollapsed = collapsedSections.has(section.id);
+              const secDoneCount = section.contents.filter(c => {
+                const sub = submissions.get(c.id);
+                const isFsDone = c.content_type === 'field_study' && isFieldTrip;
+                return (sub?.score !== null && sub?.score !== undefined) || isFsDone;
+              }).length;
+
+              return (
+              <div key={section.id} className="mb-1.5">
+                <button
+                  type="button"
+                  onClick={() => toggleSectionCollapse(section.id)}
+                  className="w-full px-4 py-2.5 bg-slate-50/90 hover:bg-slate-100 border-y border-slate-200/70 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer group"
+                >
+                  <span className="text-[10px] font-bold text-slate-600 group-hover:text-navy-dark uppercase tracking-widest leading-snug flex-1 min-w-0">
+                    {section.title}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 shrink-0">
+                    <span className="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded-md">
+                      {secDoneCount}/{section.contents.length}
+                    </span>
+                    <Icon
+                      name={isCollapsed ? 'chevron-right' : 'chevron-down'}
+                      size={13}
+                      className="text-slate-400 group-hover:text-navy transition-transform"
+                    />
+                  </span>
+                </button>
+                {!isCollapsed && section.contents.map(content => {
                   const sub = submissions.get(content.id);
                   const isFieldStudyDone = content.content_type === 'field_study' && isFieldTrip;
                   const isDone = (sub?.score !== null && sub?.score !== undefined) || isFieldStudyDone;
@@ -564,7 +599,8 @@ export default function StudentCoursePage() {
                   );
                 })}
               </div>
-            ))}
+              );
+            })}
           </nav>
         </aside>
 
@@ -798,6 +834,11 @@ function ContentViewer({
               onDone={sub => onSubmitDone(content.id, sub)} />
           )}
           {type === 'critical_thinking' && (
+            <EssayTask content={content} enrollmentId={enrollmentId}
+              submission={submission}
+              onDone={sub => onSubmitDone(content.id, sub)} />
+          )}
+          {type === 'essay_presentation' && (
             <EssayTask content={content} enrollmentId={enrollmentId}
               submission={submission}
               onDone={sub => onSubmitDone(content.id, sub)} />
@@ -1507,9 +1548,10 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
   const alreadySubmitted = submission !== null;
 
   const isCriticalThinking = content.content_type === 'critical_thinking';
-  const colorClass = isCriticalThinking ? 'indigo' : 'teal';
-  const bgClass = isCriticalThinking ? 'bg-indigo-50 border-indigo-200' : 'bg-teal-50 border-teal-200';
-  const textClass = isCriticalThinking ? 'text-indigo-700' : 'text-teal-700';
+  const isEssayPresentation = content.content_type === 'essay_presentation';
+  const colorClass = (isCriticalThinking || isEssayPresentation) ? 'indigo' : 'teal';
+  const bgClass = (isCriticalThinking || isEssayPresentation) ? 'bg-indigo-50 border-indigo-200' : 'bg-teal-50 border-teal-200';
+  const textClass = (isCriticalThinking || isEssayPresentation) ? 'text-indigo-700' : 'text-teal-700';
 
   const [viewingPdfUrl, setViewingPdfUrl] = useState<string | null>(null);
   const [viewingPdfTitle, setViewingPdfTitle] = useState('');
@@ -1537,12 +1579,18 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
           <div className="flex items-center gap-2 mb-2">
             <span className="text-xl"><Icon name="check-circle-1" size={20} /></span>
             <p className={`font-extrabold ${textClass} text-base`}>
-              {isCriticalThinking ? 'Jawaban Critical Thinking Assignment Sudah Dikumpulkan' : 'Tugas Studi Kasus Sudah Dikumpulkan'}
+              {isCriticalThinking
+                ? 'Jawaban Critical Thinking Assignment Sudah Dikumpulkan'
+                : isEssayPresentation
+                  ? 'Essay Presentation Sudah Dikumpulkan'
+                  : 'Tugas Studi Kasus Sudah Dikumpulkan'}
             </p>
           </div>
           {submission.essay_text && (
             <div className="mt-4">
-              <p className={`text-xs ${isCriticalThinking ? 'text-indigo-600' : 'text-teal-600'} font-semibold mb-1.5`}>Naskah jawaban kamu:</p>
+              <p className={`text-xs ${(isCriticalThinking || isEssayPresentation) ? 'text-indigo-600' : 'text-teal-600'} font-semibold mb-1.5`}>
+                {isEssayPresentation ? 'Catatan Anda:' : 'Naskah jawaban kamu:'}
+              </p>
               <div className="bg-white rounded-2xl p-5 text-sm text-slate-700 leading-relaxed max-h-60 overflow-y-auto border border-slate-200 whitespace-pre-wrap font-sans">
                 {submission.essay_text}
               </div>
@@ -1572,16 +1620,24 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
     if (!essay.trim() && !fileShareUrl.trim() && !selectedFile) {
       showWarning(
         'Form Belum Lengkap',
-        'Mohon unggah file jawaban (PDF/DOCX), cantumkan link dokumen, atau ketikkan esai jawaban Anda.'
+        isEssayPresentation
+          ? 'Mohon unggah berkas (PDF/PPTX/DOCX), cantumkan link, atau tuliskan catatan Anda.'
+          : 'Mohon unggah file jawaban (PDF/DOCX), cantumkan link dokumen, atau ketikkan esai jawaban Anda.'
       );
       return;
     }
 
     const isConfirmed = await showConfirm(
-      isCriticalThinking ? 'Kumpulkan Jawaban Critical Thinking?' : 'Kumpulkan Tugas Studi Kasus?',
+      isCriticalThinking
+        ? 'Kumpulkan Jawaban Critical Thinking?'
+        : isEssayPresentation
+          ? 'Kumpulkan Essay Presentation?'
+          : 'Kumpulkan Tugas Studi Kasus?',
       isCriticalThinking
         ? 'Apakah kamu yakin ingin mengumpulkan jawaban Critical Thinking ini? Asesor akan meninjau dan menilai dokumen jawabanmu.'
-        : 'Apakah kamu yakin ingin mengumpulkan tugas studi kasus ini? Asesor akan meninjau jawabanmu.',
+        : isEssayPresentation
+          ? 'Apakah kamu yakin ingin mengumpulkan Essay Presentation ini? Asesor akan meninjau berkas, link, dan catatan Anda.'
+          : 'Apakah kamu yakin ingin mengumpulkan tugas studi kasus ini? Asesor akan meninjau jawabanmu.',
       'Ya, Kumpulkan'
     );
     if (!isConfirmed) return;
@@ -1604,7 +1660,9 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
         'Berhasil!',
         isCriticalThinking
           ? 'Jawaban Critical Thinking Assignment berhasil dikumpulkan.'
-          : 'Tugas studi kasus berhasil dikumpulkan.'
+          : isEssayPresentation
+            ? 'Essay Presentation berhasil dikumpulkan.'
+            : 'Tugas studi kasus berhasil dikumpulkan.'
       );
       onDone({
         content_id: content.id,
@@ -1633,7 +1691,11 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
           <div className="flex items-center gap-2.5 mb-4 pb-2 border-b border-navy/10">
             <Icon name={isCriticalThinking ? "bulb-2" : "clipboard"} size={24} />
             <h3 className={`text-lg font-extrabold ${textClass}`}>
-              {isCriticalThinking ? "Naskah Soal & Panduan Critical Thinking" : "Naskah Soal & Panduan Studi Kasus"}
+              {isCriticalThinking
+                ? "Naskah Soal & Panduan Critical Thinking"
+                : isEssayPresentation
+                  ? "Petunjuk Pengerjaan Essay Presentation"
+                  : "Naskah Soal & Panduan Studi Kasus"}
             </h3>
           </div>
           <MarkdownViewer content={content.instruction_text} />
@@ -1877,23 +1939,29 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
         <div>
           <h4 className="font-bold text-navy-dark text-base">
             <Icon name="upload-1" size={16} className="mr-1.5" />
-            {isCriticalThinking ? 'Formulir Pengumpulan Jawaban Critical Thinking' : 'Formulir Pengumpulan Jawaban'}
+            {isCriticalThinking
+              ? 'Formulir Pengumpulan Jawaban Critical Thinking'
+              : isEssayPresentation
+                ? 'Formulir Pengumpulan Essay Presentation'
+                : 'Formulir Pengumpulan Jawaban'}
           </h4>
           <p className="text-xs text-slate-500 mt-0.5">
             {isCriticalThinking
               ? 'Unggah berkas dokumen jawaban Anda (PDF / DOCX) sesuai format APA Style (500–1.500 kata, Times New Roman 12pt, Double-Spaced) atau lampirkan tautan berkas cloud.'
-              : 'Anda dapat mengunggah berkas dokumen (PDF/DOCX), melampirkan tautan drive, dan/atau menulis esai langsung.'}
+              : isEssayPresentation
+                ? 'Unggah berkas presentasi/dokumen (PDF, PPTX, DOCX), lampirkan link (Google Drive/Slides/YouTube), dan/atau tuliskan catatan Anda.'
+                : 'Anda dapat mengunggah berkas dokumen (PDF/DOCX), melampirkan tautan drive, dan/atau menulis esai langsung.'}
           </p>
         </div>
 
         {/* Opsi 1: Upload File Langsung */}
         <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col gap-2">
           <label className="text-xs font-bold text-navy-dark flex items-center gap-1.5">
-            <span><Icon name="file-multiple" size={18} /></span> Opsi 1: Upload Berkas Dokumen Jawaban (PDF / DOCX)
+            <span><Icon name="file-multiple" size={18} /></span> {isEssayPresentation ? 'Upload Berkas (PDF / PPTX / DOCX)' : 'Opsi 1: Upload Berkas Dokumen Jawaban (PDF / DOCX)'}
           </label>
           <input
             type="file"
-            accept=".pdf,.docx,.doc"
+            accept={isEssayPresentation ? '.pdf,.docx,.doc,.ppt,.pptx' : '.pdf,.docx,.doc'}
             onChange={e => setSelectedFile(e.target.files?.[0] ?? null)}
             className="text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-navy/10 file:text-navy hover:file:bg-navy/20 cursor-pointer border border-slate-200 rounded-xl p-2 bg-white"
           />
@@ -1907,7 +1975,7 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
         {/* Opsi 2: Link File Share */}
         <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col gap-2">
           <label className="text-xs font-bold text-navy-dark flex items-center gap-1.5">
-            <span><Icon name="paperclip-1" size={18} /></span> Opsi 2: Tautan Berkas Cloud (Google Drive / OneDrive)
+            <span><Icon name="paperclip-1" size={18} /></span> {isEssayPresentation ? 'Link Berkas / Presentasi (Google Drive / Slides / Cloud)' : 'Opsi 2: Tautan Berkas Cloud (Google Drive / OneDrive)'}
           </label>
           <input
             type="url"
@@ -1921,11 +1989,11 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
           </p>
         </div>
 
-        {/* Opsi 3: Tulis Esai Langsung */}
+        {/* Opsi 3: Tulis Esai Langsung / Catatan */}
         <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-navy-dark flex items-center gap-1.5">
-              <span><Icon name="pencil-1" size={18} /></span> Opsi 3: Ketik Jawaban Esai Langsung (Mendukung Format Teks / Markdown)
+              <span><Icon name="pencil-1" size={18} /></span> {isEssayPresentation ? 'Catatan / Keterangan Tambahan' : 'Opsi 3: Ketik Jawaban Esai Langsung (Mendukung Format Teks / Markdown)'}
             </label>
             <div className="flex gap-2 text-[11px] text-slate-400 font-mono">
               <span>{essay.length} karakter</span>
@@ -1937,10 +2005,10 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
             </div>
           </div>
           <textarea
-            rows={10}
+            rows={isEssayPresentation ? 5 : 10}
             value={essay}
             onChange={e => setEssay(e.target.value)}
-            placeholder="Tuliskan naskah jawaban studi kasus Anda secara terstruktur di sini..."
+            placeholder={isEssayPresentation ? 'Tuliskan catatan atau keterangan tambahan mengenai presentasi Anda di sini...' : 'Tuliskan naskah jawaban studi kasus Anda secara terstruktur di sini...'}
             className="form-input text-xs leading-relaxed resize-y font-sans"
           />
         </div>
@@ -1957,7 +2025,7 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
           ) : (
             <>
               <Icon name="upload-1" size={16} className="mr-1.5" />
-              {isCriticalThinking ? 'Kumpulkan Jawaban Critical Thinking' : 'Kumpulkan Jawaban Studi Kasus'}
+              {isCriticalThinking ? 'Kumpulkan Jawaban Critical Thinking' : isEssayPresentation ? 'Kumpulkan Essay Presentation' : 'Kumpulkan Jawaban Studi Kasus'}
             </>
           )}
         </button>
