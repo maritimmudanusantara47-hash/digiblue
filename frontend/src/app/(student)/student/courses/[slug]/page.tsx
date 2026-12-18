@@ -1589,7 +1589,7 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
           {submission.essay_text && (
             <div className="mt-4">
               <p className={`text-xs ${(isCriticalThinking || isEssayPresentation) ? 'text-indigo-600' : 'text-teal-600'} font-semibold mb-1.5`}>
-                {isEssayPresentation ? 'Catatan Anda:' : 'Naskah jawaban kamu:'}
+                Catatan kamu:
               </p>
               <div className="bg-white rounded-2xl p-5 text-sm text-slate-700 leading-relaxed max-h-60 overflow-y-auto border border-slate-200 whitespace-pre-wrap font-sans">
                 {submission.essay_text}
@@ -1989,26 +1989,23 @@ function EssayTask({ content, enrollmentId, submission, onDone }: {
           </p>
         </div>
 
-        {/* Opsi 3: Tulis Esai Langsung / Catatan */}
+        {/* Opsi 3: Catatan */}
         <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-navy-dark flex items-center gap-1.5">
-              <span><Icon name="pencil-1" size={18} /></span> {isEssayPresentation ? 'Catatan / Keterangan Tambahan' : 'Opsi 3: Ketik Jawaban Esai Langsung (Mendukung Format Teks / Markdown)'}
+              <span><Icon name="pencil-1" size={18} /></span> Opsi 3: Catatan (Opsional)
             </label>
             <div className="flex gap-2 text-[11px] text-slate-400 font-mono">
               <span>{essay.length} karakter</span>
               <span>•</span>
               <span className="font-semibold text-navy">{essay.split(/\s+/).filter(Boolean).length} kata</span>
-              {isCriticalThinking && (
-                <span className="text-[10px] text-slate-400 italic">(Target: 500–1.500 kata)</span>
-              )}
             </div>
           </div>
           <textarea
-            rows={isEssayPresentation ? 5 : 10}
+            rows={5}
             value={essay}
             onChange={e => setEssay(e.target.value)}
-            placeholder={isEssayPresentation ? 'Tuliskan catatan atau keterangan tambahan mengenai presentasi Anda di sini...' : 'Tuliskan naskah jawaban studi kasus Anda secara terstruktur di sini...'}
+            placeholder="Tuliskan catatan atau keterangan tambahan untuk asesor di sini..."
             className="form-input text-xs leading-relaxed resize-y font-sans"
           />
         </div>
